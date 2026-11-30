@@ -22,10 +22,11 @@ const secondary = [
 ] as const;
 const pageTitles: Record<string, string> = { "/today": "今日の作業", "/goals": "目標", "/board": "ボード" };
 
-export function DockShell({ children, user, workspaces, canViewFinance }: {
+export function DockShell({ children, user, workspaces, canViewFinance, preview = false }: {
   children: ReactNode;
   user: string;
   canViewFinance: boolean;
+  preview?: boolean;
   workspaces: { id: string; name: string }[];
 }) {
   const router = useRouter();
@@ -76,7 +77,7 @@ export function DockShell({ children, user, workspaces, canViewFinance }: {
         </Link>
         {navigation([...primary], "メインメニュー")}
         {navigation([...secondary], "業務メニュー")}
-        <details className="wd-switch">
+        {!preview && <details className="wd-switch">
           <summary className="wd-workspace">ワークスペース<span aria-hidden="true">⌄</span></summary>
           <div>
             {workspaces.filter(item => item.id !== WITH_DOCK_ID).map(({ id, name }) => (
@@ -89,7 +90,7 @@ export function DockShell({ children, user, workspaces, canViewFinance }: {
             {error && <p role="alert">{error}</p>}
             <span aria-current="true">✓ with dock</span>
           </div>
-        </details>
+        </details>}
       </aside>
       {menu && <button className="wd-mobile-overlay" type="button" aria-label="メニューを閉じる" onClick={dismissMenu} />}
       <div className="wd-main">
@@ -101,8 +102,9 @@ export function DockShell({ children, user, workspaces, canViewFinance }: {
             <Image src={orbit} alt="" width={32} height={32} />
             <strong>with<b>dock</b></strong>
           </Link>
-          <span className="wd-breadcrumb">{path === "/" ? "ワークスペース" : title}</span>
+          <span className="wd-breadcrumb">{preview ? "with dock プレビュー" : path === "/" ? "ワークスペース" : title}</span>
           <div className="wd-top-links">
+            {preview && <span className="wd-badge" data-tone="mint">閲覧用</span>}
             <Link href="/customers#search" className="wd-quick-search"><span aria-hidden="true">⌕</span> 顧客を検索</Link>
             <Link href="/settings" className="wd-account" aria-label={user + "の設定"}><span aria-hidden="true">{user.slice(0, 1)}</span>{user}</Link>
           </div>

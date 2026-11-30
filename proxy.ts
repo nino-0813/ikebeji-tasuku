@@ -5,12 +5,14 @@ import { TEAM_COOKIE, teamIdentityStatus, canOpenWorkspace } from "./lib/dock-id
 import { authTemporarilyUnavailable, REMEMBER_SESSION_SECONDS, TEAM_REFRESH_COOKIE, teamCookieOptions } from "./lib/dock-session";
 import { WITH_DOCK_ID } from "./lib/meeting-inbox";
 import { createSupabaseClient, db } from "./lib/supabase";
+import { dockReview } from "./lib/dock-review";
 
 export default async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  if (dockReview && path.startsWith("/api/internal/")) return new NextResponse(null, { status: 404 });
   if (path === "/api/internal/meeting-inbox" && request.method === "POST") return NextResponse.next();
 
-  const workspace = request.cookies.get("tm_workspace")?.value;
+  const workspace = dockReview ? WITH_DOCK_ID : request.cookies.get("tm_workspace")?.value;
   const savedToken = request.cookies.get(TEAM_REFRESH_COOKIE)?.value;
   let identity = await teamIdentityStatus(request.cookies.get(TEAM_COOKIE)?.value);
   let refreshed: Session | null = null;
@@ -56,6 +58,7 @@ export default async function proxy(request: NextRequest) {
     response.cookies.set("tm_workspace", selected, { ...teamCookieOptions, maxAge });
     response.headers.set("Cache-Control", "no-store");
   }
+  if (dockReview) response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
 

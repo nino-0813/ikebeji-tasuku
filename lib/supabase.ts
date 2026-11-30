@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { dockReview, dockReviewFetch } from "./dock-review";
 
 export class SetupError extends Error {}
 
@@ -12,6 +13,7 @@ export function createSupabaseClient(): SupabaseClient {
   }
   return createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: dockReview ? { fetch: dockReviewFetch } : undefined,
   });
 }
 

@@ -12,6 +12,7 @@ import { dockTeamMember, signedInMember } from "./dock-team";
 import { TEAM_REFRESH_COOKIE } from "./dock-session";
 import { dockAccess, requireDock } from "./dock-access";
 import { isDockDate } from "./dock-project";
+import { dockReview } from "./dock-review";
 
 import type { Category, Horizon, Priority, ProjectPhase, Status } from "./types";
 
@@ -51,6 +52,7 @@ export async function signOut() {
 }
 
 export async function setWorkspace(workspaceId: string): Promise<{ error?: string }> {
+  if (dockReview) return { error: "閲覧用プレビューはwith dock専用です。" };
   await getActiveWorkspaceId();
   const member = await signedInMember();
   if (!member || !(await canOpenWorkspace(member, workspaceId))) return { error: "このページは開けません。" };

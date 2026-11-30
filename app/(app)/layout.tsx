@@ -2,6 +2,7 @@ import { dockMemberDisplay } from "@/lib/dock-members";
 import "./dock.css";
 import { DockShell } from "@/components/DockShell";
 import { dockAccess } from "@/lib/dock-access";
+import { dockReview } from "@/lib/dock-review";
 import { WITH_DOCK_ID } from "@/lib/meeting-inbox";
 import { DockGate } from "@/components/DockGate";
 import {
@@ -61,7 +62,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       currentWorkspace={currentWorkspace}
     >
       {personal ? (
-        <DockShell canViewFinance={!!access?.view_finance} workspaces={workspaces.map(({id,name}) => ({id,name}))} user={me ? dockMemberDisplay(me).name : "メンバー"}>{children}</DockShell>
+        <DockShell canViewFinance={!!access?.view_finance} preview={dockReview} workspaces={dockReview ? [] : workspaces.map(({id,name}) => ({id,name}))} user={me ? dockMemberDisplay(me).name : "メンバー"}>{children}</DockShell>
       ) : (
         <div className="app-shell">
           <Nav

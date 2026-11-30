@@ -6,6 +6,7 @@ import { signedInMember } from "./dock-team";
 import { canOpenWorkspace } from "./dock-identity";
 import { WITH_DOCK_ID } from "./meeting-inbox";
 import { db } from "./supabase";
+import { dockReview } from "./dock-review";
 import type { Comment, Goal, GoalLog, InboxItem, Meeting, Member, Project, Subtask, Task, Workspace } from "./types";
 
 export const ME_COOKIE = "tm_me";
@@ -53,7 +54,7 @@ export const getWorkspaceMembers = cache(async function getWorkspaceMembers(): P
 export const getActiveWorkspaceId = cache(async function getActiveWorkspaceId(): Promise<string> {
   const store = await cookies();
   const member = await signedInMember();
-  const id = store.get(WORKSPACE_COOKIE)?.value || WITH_DOCK_ID;
+  const id = dockReview ? WITH_DOCK_ID : store.get(WORKSPACE_COOKIE)?.value || WITH_DOCK_ID;
   if (!member || !(await canOpenWorkspace(member, id))) throw new Error("ログインしてください。");
   return id;
 });

@@ -8,6 +8,7 @@ import { ME_COOKIE, WORKSPACE_COOKIE } from "@/lib/data";
 import { WITH_DOCK_ID } from "@/lib/meeting-inbox";
 import { DEFAULT_WORKSPACE_ID } from "@/lib/data";
 import { isTeamPage } from "@/lib/board-pages";
+import { dockReview } from "@/lib/dock-review";
 import { REMEMBER_SESSION_SECONDS, TEAM_REFRESH_COOKIE, teamCookieOptions } from "@/lib/dock-session";
 
 export async function personalLogin(_previous: string | null, form: FormData): Promise<string | null> {
@@ -15,6 +16,7 @@ export async function personalLogin(_previous: string | null, form: FormData): P
   const email = String(form.get("email") || "").trim();
   const password = String(form.get("password") || "");
   if (!email || !password) return "メールアドレスとパスワードを入力してください。";
+  if (dockReview && code) return "閲覧用プレビューでは登録済みのアカウントでログインしてください。";
   if (code) {
     const account = invitation(code);
     if (!account) return "登録リンクを確認してください。";
@@ -44,7 +46,7 @@ export async function personalLogin(_previous: string | null, form: FormData): P
   } else {
     store.delete(TEAM_REFRESH_COOKIE);
   }
-  const target = String(form.get("workspace") || store.get(WORKSPACE_COOKIE)?.value || DEFAULT_WORKSPACE_ID);
+  const target = dockReview ? WITH_DOCK_ID : String(form.get("workspace") || store.get(WORKSPACE_COOKIE)?.value || DEFAULT_WORKSPACE_ID);
   store.set(WORKSPACE_COOKIE, isTeamPage(target) ? target : DEFAULT_WORKSPACE_ID, remember
     ? { ...teamCookieOptions, maxAge: REMEMBER_SESSION_SECONDS }
     : teamCookieOptions);
