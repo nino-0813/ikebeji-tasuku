@@ -1,9 +1,11 @@
 "use server";
+import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { dockAccess, requireDock } from "./dock-access";
 import { dockToday, httpUrl, isDockDate, PREFECTURES } from "./dock-project";
-import { getProject, getWorkspaceMembers } from "./data";
+import { getMeeting, getProject, getWorkspaceMembers } from "./data";
+import { isDockId } from "./dock-meetings";
 import { WITH_DOCK_ID } from "./meeting-inbox";
 import { db } from "./supabase";
 
@@ -232,6 +234,28 @@ export async function saveRecurringRate(f: FormData) {
     contract_id: contract, effective_on: date, amount: Number(amount), day_of_month: day,
   }, { onConflict: "contract_id,effective_on" });
   if (error) throw new Error("継続支援費を保存できませんでした。");
+  revalidatePath("/", "layout");
+}
+
+export async function linkDockMeeting(form: FormData) {
+  const access = await requireDock("edit_operations");
+  const customerId = field(form, "customer");
+  const meetingId = field(form, "meeting");
+  if (!isDockId(customerId) || !isDockId(meetingId)) throw new Error("顧客と打ち合わせを確認してください。");
+  const [meeting, customer] = await Promise.all([
+    getMeeting(meetingId),
+    db.from("dock_customers").select("id").eq("id", customerId).maybeSingle(),
+  ]);
+  if (!meeting || customer.error || !customer.data) throw new Error("顧客または打ち合わせが見つかりませんでした。");
+
+  // A stable key keeps repeated submissions from adding the same customer/meeting pair.
+  const hash = createHash("sha256").update(`dock-meeting:${customer.data.id}:${meeting.id}`).digest("hex");
+  const id = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+  const { error } = await db.from("dock_history").upsert({
+    id, customer_id: customer.data.id, body: meeting.title, source_url: "/meetings/" + meeting.id,
+    source_kind: "meeting", actor: access.member,
+  }, { onConflict: "id", ignoreDuplicates: true });
+  if (error) throw new Error("打ち合わせを紐づけられませんでした。");
   revalidatePath("/", "layout");
 }
 

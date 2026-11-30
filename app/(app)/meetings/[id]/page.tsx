@@ -1,28 +1,39 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getMeeting, getMeetings, getTasks, getWorkspaceMembers } from "@/lib/data";
+import { getActiveWorkspaceId, getMeeting, getMeetings, getTasks, getWorkspaceMembers } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 import { MeetingHeader, MeetingNotes } from "@/components/MeetingParts";
 import { TaskRow } from "@/components/TaskCard";
 import { AddTaskButton } from "@/components/AddTaskButton";
 import { EmptyState, SectionTitle } from "@/components/ui";
+import { WITH_DOCK_ID } from "@/lib/meeting-inbox";
+import { getDockMeetings } from "@/lib/dock-meetings";
+import { dockAccess } from "@/lib/dock-access";
 
 export const dynamic = "force-dynamic";
 
 export default async function MeetingPage({ params }: PageProps<"/meetings/[id]">) {
   const { id } = await params;
-  const [meeting, meetings, tasks, members] = await Promise.all([
+  const withDock = await getActiveWorkspaceId() === WITH_DOCK_ID;
+  const [meeting, meetings, tasks, members, linked, access] = await Promise.all([
     getMeeting(id),
-    getMeetings(),
+    withDock ? [] : getMeetings(),
     getTasks(),
     getWorkspaceMembers(),
+    withDock ? getDockMeetings() : [],
+    withDock ? dockAccess() : null,
   ]);
   if (!meeting) notFound();
 
-  // この打ち合わせより前で、いちばん近い回
-  const previous = meetings.find(
-    (m) => m.id !== meeting.id && (m.held_on < meeting.held_on || (m.held_on === meeting.held_on && m.created_at < meeting.created_at)),
+  const customers = linked.find(row => row.id === id)?.customers ?? [];
+  const clientIds = new Set(customers.map(customer => customer.id));
+  const comparable = withDock ? linked.filter(row => clientIds.size
+    ? row.customers.some(customer => clientIds.has(customer.id))
+    : row.customers.length === 0) : meetings;
+  const previous = comparable.find(
+    m => m.id !== meeting.id && (m.held_on < meeting.held_on || (m.held_on === meeting.held_on && m.created_at < meeting.created_at)),
   );
+  const canEdit = !withDock || !!access?.edit_operations;
 
   const homework = previous ? tasks.filter((t) => t.meeting_id === previous.id) : [];
   const homeworkDone = homework.filter((t) => t.status === "done");
@@ -35,9 +46,19 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
         <Link href="/meetings" className="text-xs text-ink-mute hover:text-ink-soft">
           ← 打ち合わせ一覧
         </Link>
-        <div className="mt-2">
-          <MeetingHeader meeting={meeting} />
-        </div>
+        {withDock && <div className="wd-route-header mt-2">
+          <div><h1>{meeting.title}</h1><time dateTime={meeting.held_on}>{formatDate(meeting.held_on)}</time></div>
+          <div className="wd-linked-clients">
+            {customers.length ? customers.map(customer => <Link key={customer.id} className="wd-badge" data-tone="mint" href={"/customers?id=" + customer.id + "#customer-meetings"}>{customer.name} →</Link>)
+              : <Link href="/customers" className="wd-badge" data-tone="neutral">顧客未紐づけ →</Link>}
+          </div>
+        </div>}
+        {canEdit && (withDock ? (
+          <details className="wd-inline-editor">
+            <summary>日時・タイトルを編集</summary>
+            <MeetingHeader meeting={meeting} />
+          </details>
+        ) : <div className="mt-2"><MeetingHeader meeting={meeting} /></div>)}
       </div>
 
       {/* 会議はここから始める。前回の宿題の答え合わせ */}
@@ -71,7 +92,9 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
       </section>
 
       <section>
-        <MeetingNotes meeting={meeting} />
+        {canEdit ? <MeetingNotes meeting={meeting} /> : (
+          <><h2 className="font-bold">議事メモ</h2><p className="mt-2 whitespace-pre-wrap">{meeting.notes || "議事メモはまだありません。"}</p></>
+        )}
       </section>
 
       <section>
@@ -81,11 +104,11 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
             <span className="tnum text-xs text-ink-mute">{decided.length}件</span>
           </div>
           <span className="grow" />
-          <AddTaskButton
+          {canEdit && <AddTaskButton
             variant="solid"
             label="＋ 決まったことを足す"
             defaults={{ meeting_id: meeting.id }}
-          />
+          />}
         </div>
         {decided.length === 0 ? (
           <EmptyState>

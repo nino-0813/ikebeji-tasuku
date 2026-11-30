@@ -10,6 +10,8 @@ import { WITH_DOCK_ID } from "@/lib/meeting-inbox";
 import { cashOutlook, paymentBalance } from "@/lib/dock-cash";
 import { dockFinance } from "@/lib/dock-finance-data";
 import { dockToday } from "@/lib/dock-project";
+import { getDockCustomers, isDockId } from "@/lib/dock-meetings";
+import { getProjects } from "@/lib/data";
 
 export default async function CashPage({ searchParams }: PageProps<"/cash">) {
   if ((await getActiveWorkspaceId()) !== WITH_DOCK_ID) notFound();
@@ -21,12 +23,19 @@ export default async function CashPage({ searchParams }: PageProps<"/cash">) {
   const project = typeof query.project === "string" ? query.project : undefined;
   const today = dockToday();
   const month = today.slice(0, 7);
-  const { targets, payments, sales } = await dockFinance(month, access.edit_finance);
+  const customerId = isDockId(query.customer) ? query.customer : "";
+  const [{ targets, payments, sales }, customers, projects] = await Promise.all([
+    dockFinance(month, access.edit_finance),
+    getDockCustomers(),
+    customerId ? getProjects() : [],
+  ]);
+  const customer = customers.find(item => item.id === customerId);
+  const customerProjectIds = new Set(projects.filter(item => item.dock_customer_id === customer?.id).map(item => item.id));
   const outlook = cashOutlook(month, targets, payments, sales, kind);
   const current = outlook[0];
-  const rows = payments.filter(p => (!kind || kind === p.kind) && (!project || p.project === project));
+  const rows = payments.filter(p => (!kind || kind === p.kind) && (!project || p.project === project) && (!customerId || customerProjectIds.has(p.project)));
   const metrics = [
-    ["今月の目標", current.target], ["今月の実入金", current.received],
+    ["今月の目標額", current.target], ["今月の実入金", current.received],
     ["契約済み予定の残額", current.committed],
     ...(!kind ? [["商談予測", current.sales] as const] : []),
   ] as const;
@@ -40,6 +49,7 @@ export default async function CashPage({ searchParams }: PageProps<"/cash">) {
             const params = new URLSearchParams();
             if (key) params.set("kind", key);
             if (project) params.set("project", project);
+            if (customerId) params.set("customer", customerId);
             return <Link key={label} aria-current={(kind || "") === key ? "page" : undefined} href={"/cash?" + params}>{label}</Link>;
           })}
         </nav>
@@ -47,9 +57,11 @@ export default async function CashPage({ searchParams }: PageProps<"/cash">) {
           <DockMonthlyTargetEditor month={month} kind={kind ?? "one_off"} targets={targets} />
         )}
       </div>
-      <div className="wd-four">
-        {metrics.map(([label, value]) => (
-          <div key={label} className="wd-panel wd-stat"><span>{label}</span><strong>{money(value)}</strong></div>
+      {!customerId && (
+        <section className="wd-dashboard" aria-label="全体の売上目標と見通し">
+      <div className="wd-four wd-cash-metrics">
+        {metrics.map(([label, value], index) => (
+          <div key={label} className="wd-panel wd-stat" data-tone={["blue", "mint", "orange", "violet"][index]}><span>{label}</span><strong>{money(value)}</strong></div>
         ))}
       </div>
       <OutlookChart rows={outlook} />
@@ -65,8 +77,25 @@ export default async function CashPage({ searchParams }: PageProps<"/cash">) {
           {!sales.length && <p className="wd-empty">対象期間の商談予測はありません。</p>}
         </section>
       )}
+        </section>
+      )}
       <section className="wd-panel" id="ledger">
-        <h2 className="wd-title">入金予定・実入金の内訳 {project && <Link href="/cash#ledger">全案件を表示 →</Link>}</h2>
+        <header className="wd-section-head">
+          <h2>{customer ? customer.name + "の入金明細" : "顧客別の入金明細"}</h2>
+          {customer && <Link href={"/customers?id=" + customer.id + "#customer-payments"}>顧客の詳細 →</Link>}
+          {project && !customerId && <Link href="/cash#ledger">全案件を表示 →</Link>}
+        </header>
+        <form className="wd-form-line wd-cash-filter" action="/cash#ledger">
+          {kind && <input type="hidden" name="kind" value={kind} />}
+          <label>顧客で絞り込む
+            <select key={customerId} className="field" name="customer" defaultValue={customer?.id ?? ""}>
+              <option value="">すべての顧客</option>
+              {customers.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+          <button type="submit" className="wd-outline">表示する</button>
+          {customerId && <Link href={kind ? "/cash?kind=" + kind + "#ledger" : "/cash#ledger"}>全体の目標・入金へ →</Link>}
+        </form>
         {rows.map(row => {
           const balance = paymentBalance(row);
           return (
@@ -104,7 +133,7 @@ export default async function CashPage({ searchParams }: PageProps<"/cash">) {
             </article>
           );
         })}
-        {!rows.length && <p className="wd-empty">入金の記録はありません。</p>}
+        {!rows.length && <p className="wd-empty">条件に一致する入金の記録はありません。</p>}
       </section>
     </section>
   );

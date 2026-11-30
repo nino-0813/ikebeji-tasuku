@@ -35,6 +35,7 @@ export const dockFinance = cache(async (month: string, editableTargets = false) 
   return {
     targets: targets.data.map(t => ({ ...t, kind: t.kind as FeeKind })),
     payments,
+    contracts: contracts.data.map(c => ({ project: c.project_id, startsOn: c.starts_on })),
     sales: sales.data.map(s => ({
       id: s.id, name: s.name, month: s.forecast_month,
       amount: Number(s.forecast_amount), confidence: s.forecast_confidence,

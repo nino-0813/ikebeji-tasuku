@@ -1,12 +1,15 @@
 import Link from "next/link";
-import { getMeetings, getTasks } from "@/lib/data";
+import { getActiveWorkspaceId, getMeetings, getTasks } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 import { NewMeetingButton } from "@/components/MeetingParts";
 import { EmptyState } from "@/components/ui";
+import { DockMeetings } from "@/components/DockMeetings";
+import { WITH_DOCK_ID } from "@/lib/meeting-inbox";
 
 export const dynamic = "force-dynamic";
 
 export default async function MeetingsPage() {
+  if (await getActiveWorkspaceId() === WITH_DOCK_ID) return <DockMeetings />;
   const [meetings, tasks] = await Promise.all([getMeetings(), getTasks()]);
 
   return (
