@@ -1,9 +1,10 @@
 import { OutlookChart, money } from "@/components/DockCharts";
-import { receivePayment, saveTarget } from "@/lib/dock-actions";
+import { receivePayment } from "@/lib/dock-actions";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { dockAccess } from "@/lib/dock-access";
 import { DockGate } from "@/components/DockGate";
+import { DockMonthlyTargetEditor } from "@/components/DockMonthlyTargetEditor";
 import { getActiveWorkspaceId } from "@/lib/data";
 import { WITH_DOCK_ID } from "@/lib/meeting-inbox";
 import { cashOutlook, paymentBalance } from "@/lib/dock-cash";
@@ -20,7 +21,7 @@ export default async function CashPage({ searchParams }: PageProps<"/cash">) {
   const project = typeof query.project === "string" ? query.project : undefined;
   const today = dockToday();
   const month = today.slice(0, 7);
-  const { targets, payments, sales } = await dockFinance(month);
+  const { targets, payments, sales } = await dockFinance(month, access.edit_finance);
   const outlook = cashOutlook(month, targets, payments, sales, kind);
   const current = outlook[0];
   const rows = payments.filter(p => (!kind || kind === p.kind) && (!project || p.project === project));
@@ -43,17 +44,7 @@ export default async function CashPage({ searchParams }: PageProps<"/cash">) {
           })}
         </nav>
         {access.edit_finance && (
-          <details className="wd-edit">
-            <summary className="wd-primary">月別目標を編集</summary>
-            <form action={saveTarget} className="mt-3 grid gap-3 sm:grid-cols-4">
-              <label>対象月<input required className="field" type="month" name="month" defaultValue={month} /></label>
-              <label>区分<select name="kind" className="field" defaultValue={kind}>
-                <option value="one_off">単発制作費</option><option value="recurring">継続支援費</option>
-              </select></label>
-              <label>目標額（円）<input required className="field" name="amount" type="number" min="0" step="1" /></label>
-              <button className="wd-primary">目標を保存</button>
-            </form>
-          </details>
+          <DockMonthlyTargetEditor month={month} kind={kind ?? "one_off"} targets={targets} />
         )}
       </div>
       <div className="wd-four">

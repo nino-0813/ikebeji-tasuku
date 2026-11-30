@@ -4,11 +4,12 @@ import { db } from "./supabase";
 import { WITH_DOCK_ID } from "./meeting-inbox";
 import { monthOffset, projectRecurringPayments, type FeeKind, type Payment } from "./dock-cash";
 
-export const dockFinance = cache(async (month: string) => {
+export const dockFinance = cache(async (month: string, editableTargets = false) => {
   const start = month + "-01";
   const end = monthOffset(month, 4) + "-01";
+  const targetQuery = db.from("dock_monthly_targets").select("month,kind,amount");
   const [targets, contracts, sales] = await Promise.all([
-    db.from("dock_monthly_targets").select("month,kind,amount").gte("month", start).lt("month", end),
+    editableTargets ? targetQuery : targetQuery.gte("month", start).lt("month", end),
     db.from("dock_contracts").select(
       "id,legal_name,project_id,kind,starts_on,ends_on,tm_projects!inner(workspace_id,archived,dock_archived_on,dock_archive_support),dock_recurring_rates(effective_on,amount,day_of_month),dock_payments(id,label,due_on,amount,certainty,dock_receipts(received_on,amount))",
     ).eq("tm_projects.workspace_id", WITH_DOCK_ID),

@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { requireDock } from "./dock-access";
+import { dockAccess, requireDock } from "./dock-access";
 import { dockToday, httpUrl, isDockDate, PREFECTURES } from "./dock-project";
 import { getProject, getWorkspaceMembers } from "./data";
 import { WITH_DOCK_ID } from "./meeting-inbox";
@@ -47,25 +47,41 @@ export async function addCustomer(form: FormData) {
 function field(f: FormData, k: string) {
   return String(f.get(k) || "").trim();
 }
-export async function saveTarget(f: FormData) {
-  await requireDock("edit_finance");
-  const month = field(f, "month"),
-    kind = field(f, "kind"),
-    amount = field(f, "amount");
-  if (
-    !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
-    !["one_off", "recurring"].includes(kind) ||
-    !/^\d{1,14}$/.test(amount)
-  )
-    throw new Error("月・区分・金額を確認してください。");
-  const { error } = await db
-    .from("dock_monthly_targets")
-    .upsert(
-      { month: month + "-01", kind, amount: Number(amount) },
-      { onConflict: "month,kind" },
-    );
-  if (error) throw new Error("目標を保存できませんでした。");
+export async function updateMonthlyTarget(f: FormData): Promise<{ ok: boolean; message: string }> {
+  if (!(await dockAccess())?.edit_finance) return { ok: false, message: "目標を編集する権限がありません。" };
+
+  const month = field(f, "month");
+  const kind = field(f, "kind");
+  const amount = field(f, "amount");
+  const previous = field(f, "previousAmount");
+  const intent = field(f, "intent");
+  const deleting = intent === "delete";
+  const isAmount = /^\d{1,14}$/;
+
+  if (!isDockDate(month + "-01") || month.startsWith("0000") ||
+      !["one_off", "recurring"].includes(kind) || !["save", "delete"].includes(intent) ||
+      (previous !== "" && !isAmount.test(previous)) ||
+      (deleting ? previous === "" : !isAmount.test(amount))) {
+    return { ok: false, message: "対象月・区分・目標額を確認してください。" };
+  }
+  const date = month + "-01";
+  const targets = db.from("dock_monthly_targets");
+  const mutation = deleting
+    ? targets.delete().eq("month", date).eq("kind", kind).eq("amount", Number(previous))
+    : previous === ""
+      ? targets.insert({ month: date, kind, amount: Number(amount) })
+      : targets.update({ amount: Number(amount) }).eq("month", date).eq("kind", kind).eq("amount", Number(previous));
+  const { data, error } = await mutation.select("month").maybeSingle();
+  if (error?.code === "23505" || (!error && !data)) {
+    revalidatePath("/", "layout");
+    return { ok: false, message: "目標が別の操作で更新されました。閉じて開き直し、現在の金額を確認してください。" };
+  }
+  if (error) return { ok: false, message: deleting ? "目標を削除できませんでした。もう一度お試しください。" : "目標を保存できませんでした。もう一度お試しください。" };
+
   revalidatePath("/", "layout");
+  const [year, monthNumber] = month.split("-");
+  const label = kind === "one_off" ? "単発制作費" : "継続支援費";
+  return { ok: true, message: `${year}年${Number(monthNumber)}月の${label}の目標を${deleting ? "削除" : "保存"}しました。` };
 }
 export async function registerProject(f: FormData) {
   await requireDock("edit_operations");
