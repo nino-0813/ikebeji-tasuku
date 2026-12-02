@@ -41,7 +41,15 @@ export default async function proxy(request: NextRequest) {
   let response: NextResponse;
   const task = path.match(/^\/api\/tasks\/([^/]+)/);
   if (!(await canOpenWorkspace(member, selected))) {
-    response = new NextResponse("ページを開く権限がありません。", { status: 403 });
+    if (selected !== WITH_DOCK_ID && path === "/" && request.method === "GET") {
+      // A bookmark can outlive the workspace saved in this browser.
+      const home = NextResponse.redirect(request.nextUrl);
+      home.cookies.delete("tm_workspace");
+      home.headers.set("Cache-Control", "no-store");
+      response = home;
+    } else {
+      response = new NextResponse("ページを開く権限がありません。", { status: 403 });
+    }
   } else if (task && !(await db.from("tm_tasks").select("id").eq("id", task[1]).eq("workspace_id", selected).maybeSingle()).data) {
     response = new NextResponse(null, { status: 404 });
   } else {
@@ -53,7 +61,7 @@ export default async function proxy(request: NextRequest) {
     const maxAge = REMEMBER_SESSION_SECONDS;
     response.cookies.set(TEAM_COOKIE, refreshed.access_token, { ...teamCookieOptions, maxAge: refreshed.expires_in });
     response.cookies.set(TEAM_REFRESH_COOKIE, refreshed.refresh_token, { ...teamCookieOptions, maxAge });
-    response.cookies.set("tm_workspace", selected, { ...teamCookieOptions, maxAge });
+    if (!response.cookies.has("tm_workspace")) response.cookies.set("tm_workspace", selected, { ...teamCookieOptions, maxAge });
     response.headers.set("Cache-Control", "no-store");
   }
   return response;

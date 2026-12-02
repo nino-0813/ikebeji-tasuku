@@ -1,7 +1,6 @@
 import { dockMemberDisplay } from "./dock-members";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { isTeamPage } from "./board-pages";
 import { signedInMember } from "./dock-team";
 import { canOpenWorkspace } from "./dock-identity";
 import { WITH_DOCK_ID } from "./meeting-inbox";
@@ -10,7 +9,6 @@ import type { Comment, Goal, GoalLog, InboxItem, Meeting, Member, Project, Subta
 
 export const ME_COOKIE = "tm_me";
 export const WORKSPACE_COOKIE = "tm_workspace";
-export const DEFAULT_WORKSPACE_ID = "00000000-0000-4000-8000-000000000001";
 
 function relatedMember(value: unknown): Member | null {
   const candidate = Array.isArray(value) ? value[0] : value;
@@ -26,7 +24,9 @@ export const getWorkspaces = cache(async function getWorkspaces(): Promise<Works
   if (error) throw error;
   if (membershipError) throw membershipError;
   const memberId = await signedInMember();
-  return (data ?? []).filter(w => memberId && (isTeamPage(w.id) || (memberships ?? []).some(m => m.workspace_id === w.id && relatedMember(m.tm_members)?.id === memberId))).map((workspace) => ({
+  return (data ?? []).filter(w => memberId && memberships?.some(m =>
+    m.workspace_id === w.id && relatedMember(m.tm_members)?.id === memberId
+  )).map((workspace) => ({
     ...workspace,
     members: (memberships ?? [])
       .filter((membership) => membership.workspace_id === workspace.id)

@@ -6,8 +6,7 @@ import { createSupabaseClient, db } from "@/lib/supabase";
 import { claimInvitation, finishInvitation, TEAM_COOKIE, teamIdentity } from "@/lib/dock-identity";
 import { ME_COOKIE, WORKSPACE_COOKIE } from "@/lib/data";
 import { WITH_DOCK_ID } from "@/lib/meeting-inbox";
-import { DEFAULT_WORKSPACE_ID } from "@/lib/data";
-import { isTeamPage } from "@/lib/board-pages";
+import { DEFAULT_WORKSPACE_ID, isTeamPage } from "@/lib/board-pages";
 import { REMEMBER_SESSION_SECONDS, TEAM_REFRESH_COOKIE, teamCookieOptions } from "@/lib/dock-session";
 
 export async function personalLogin(_previous: string | null, form: FormData): Promise<string | null> {

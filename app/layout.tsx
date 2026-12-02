@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "イケベジ 進行ボード",
-  description: "イケベジのマーケ／システムのタスクと目標を、3人で止めずに回すためのボード",
+  title: "イケベジ・with dock｜進行ボード",
+  description: "イケベジとwith dockの案件、タスク、進捗を4人で共有するダッシュボード。",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -24,7 +24,7 @@ export function PersonalForm({ workspace }: { workspace: string }) {
       <span>この端末でログインを保持する<span className="mt-1 block text-xs text-ink-mute">30日間利用しないと、再ログインが必要です。</span></span>
     </label>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    <button className="w-full rounded-lg bg-brand p-2 font-bold text-white" disabled={code === null || pending}>{pending ? "確認中…" : setup ? "登録して入る" : "ログインする"}</button>
-    {setup && <a className="block text-sm underline" href="/login?team=withdock">登録済みの方はこちら</a>}
+    <button className="w-full rounded-lg bg-[#343531] p-2.5 font-semibold text-white hover:bg-[#50524a] disabled:opacity-60" disabled={code === null || pending}>{pending ? "確認中…" : setup ? "登録して入る" : "ログインする"}</button>
+    {setup && <a className="block text-sm underline" href={workspace ? "/login?workspace=" + encodeURIComponent(workspace) : "/login"}>登録済みの方はこちら</a>}
   </form>;
 }
