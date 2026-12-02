@@ -1,6 +1,7 @@
 import { isConfigured } from "@/lib/supabase";
 import { SetupNotice } from "@/components/SetupNotice";
 import { PersonalForm } from "./PersonalForm";
+import { InviteLinkForm } from "./InviteLinkForm";
 import { WITH_DOCK_ID } from "@/lib/meeting-inbox";
 import { BookMarked } from "lucide-react";
 
@@ -17,7 +18,7 @@ export default async function LoginPage({searchParams}:PageProps<"/login">) {
         <p className="text-2xl font-bold tracking-tight">進行ボード</p>
         <p className="mt-1 text-sm text-ink-soft">イケベジ / with dock</p>
       </header>
-      <PersonalForm workspace={target} />
+      {params.register === "1" ? <InviteLinkForm workspace={target} /> : <PersonalForm workspace={target} />}
     </div>
   </main>;
 }

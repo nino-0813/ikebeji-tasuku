@@ -25,6 +25,8 @@ export function PersonalForm({ workspace }: { workspace: string }) {
     </label>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     <button className="w-full rounded-lg bg-[#343531] p-2.5 font-semibold text-white hover:bg-[#50524a] disabled:opacity-60" disabled={code === null || pending}>{pending ? "確認中…" : setup ? "登録して入る" : "ログインする"}</button>
-    {setup && <a className="block text-sm underline" href={workspace ? "/login?workspace=" + encodeURIComponent(workspace) : "/login"}>登録済みの方はこちら</a>}
+    {setup
+      ? <a className="block text-sm underline" href={workspace ? "/login?workspace=" + encodeURIComponent(workspace) : "/login"}>登録済みの方はこちら</a>
+      : <a className="block text-sm underline" href={"/login?register=1" + (workspace ? "&workspace=" + encodeURIComponent(workspace) : "")}>招待リンクを使って初回登録</a>}
   </form>;
 }

@@ -44,7 +44,9 @@ SUPABASE_SERVICE_ROLE_KEY=（Project Settings → API Keys → service_role）
 `TEAM_BOARD_SUPABASE_SECRET_KEY` をセットする。アプリと `npm run check:team` はこのペアを一緒に使用する。
 新規DBに2つのボードを作るSQLは `node scripts/print-team-setup.mjs` で出力できる。
 
-初回登録リンクを再発行する場合、管理者は `node scripts/print-member-invite.mjs <担当者ID> <アプリのHTTPSオリジン>` が出力するSQLを対象DBのSQL Editorで実行する。結果には担当者本人が1回使える、24時間有効のURLが表示される。登録済みの担当者は、設定したメールアドレスとパスワードでログインできる。
+初回登録リンクを再発行する場合、管理者は `node scripts/print-member-invite.mjs <担当者ID>` が出力するSQLを対象DBのSQL Editorで実行する。結果には担当者本人が1回使える、24時間有効の本番URLが表示される。検証環境を使う場合は第2引数にそのHTTPSオリジンを指定できる。
+
+招待リンクでVercelのログインが表示された場合は、[本番の初回登録画面](https://ikebeji-tasuku.vercel.app/login?register=1) に届いたリンク全体を貼り付ける。登録済みの担当者は、設定したメールアドレスとパスワードでログインできる。
 
 ### 3. 起動
 

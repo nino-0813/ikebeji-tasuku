@@ -1,6 +1,6 @@
 // Run the printed SQL in the destination project's SQL Editor. Only its result contains the invite.
 import { readFileSync } from "node:fs";
-const [member, site] = process.argv.slice(2);
+const [member, site = "https://ikebeji-tasuku.vercel.app"] = process.argv.slice(2);
 const members = JSON.parse(readFileSync(new URL("../lib/dock-invitations.json", import.meta.url)));
 if (!Object.hasOwn(members, member) || !/^[a-z]+$/.test(member)) throw Error("Unknown team member");
 const origin = new URL(site);
