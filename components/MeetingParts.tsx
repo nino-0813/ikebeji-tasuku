@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Meeting } from "@/lib/types";
 import { todayISO } from "@/lib/format";
-import { createMeeting, deleteMeeting, updateMeeting } from "@/lib/actions";
+import { useTaskUI } from "./TaskUI";
+import { createMeeting, saveMeetingMemo, deleteMeeting, updateMeeting } from "@/lib/actions";
 
 export function NewMeetingButton() {
   const router = useRouter();
@@ -67,43 +68,44 @@ export function NewMeetingButton() {
   );
 }
 
-/** 議事メモ。打ち込みが止まって1秒で自動保存する */
-export function MeetingNotes({ meeting }: { meeting: Meeting }) {
-  const [notes, setNotes] = useState(meeting.notes ?? "");
-  const [saved, setSaved] = useState<"idle" | "saving" | "saved">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const initial = useRef(meeting.notes ?? "");
-
-  useEffect(() => {
-    // 何も打ち込んでいないうちは保存しない（開発時の二重実行で走らせないため）
-    if (notes === initial.current) return;
-    setSaved("saving");
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(async () => {
-      await updateMeeting(meeting.id, { notes });
-      setSaved("saved");
-    }, 1000);
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, [notes, meeting.id]);
-
-  return (
-    <div>
-      <div className="mb-2 flex items-baseline gap-2">
-        <h2 className="text-sm font-bold">議事メモ</h2>
-        <span className="text-[11px] text-ink-mute">
-          {saved === "saving" ? "保存中…" : saved === "saved" ? "自動保存しました" : "自動保存されます"}
-        </span>
-      </div>
-      <textarea
-        className="field min-h-40 resize-y leading-relaxed"
-        value={notes}
-        placeholder={`話したこと、決めたこと、保留にしたことを書き残す。\n決まったタスクは下の「決まったこと」に足すと、担当と期限つきで残ります。`}
-        onChange={(e) => setNotes(e.target.value)}
-      />
-    </div>
-  );
+export function MeetingNotes({meeting}:{meeting:Meeting}) {
+  const {canEdit}=useTaskUI();
+  const router=useRouter();
+  const [draft,setDraft]=useState<{text:string;version:string} | null>(null);
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
+  const [conflict,setConflict]=useState(false);
+  async function save(text:string, version:string) {
+    setBusy(true);
+    try {
+      const result=await saveMeetingMemo(meeting.id,text,version);
+      if (result.error) {
+        setMessage(result.error);setConflict(!!result.conflict);router.refresh();
+      } else {
+        setDraft(current=>current?.text===text ? null : current && {...current,version:result.version!});
+        setMessage("保存しました");router.refresh();
+      }
+    } catch { setMessage("保存できませんでした。再試行してください。"); }
+    finally { setBusy(false); }
+  }
+  useEffect(()=>{
+    if(!draft || busy || conflict || message.startsWith("保存できません")) return;
+    const timer=window.setTimeout(()=>void save(draft.text,draft.version),1000);
+    return ()=>window.clearTimeout(timer);
+    // save reads only the captured text/version and stable state setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[draft,busy,conflict,message]);
+  return <section><h2 className="text-sm font-bold">議事メモ</h2>
+    {canEdit ? <textarea aria-label="議事メモ" className="field min-h-40" value={draft?.text ?? meeting.notes ?? ""}
+      placeholder="話したこと、決定事項、次回までの確認事項" onChange={e=>{
+        setMessage("");setDraft({text:e.target.value,version:draft?.version ?? meeting.updated_at});
+      }}/> : <p className="whitespace-pre-wrap">{meeting.notes || "議事メモは未記入です。"}</p>}
+    {canEdit && <small role="status">{busy ? "保存中…" : message || "自動保存されます"}</small>}
+    {conflict && <div className="team-notice"><p>最新の議事メモ</p><p className="whitespace-pre-wrap">{meeting.notes || "（空欄）"}</p>
+      <button className="desk-action" onClick={()=>{setConflict(false);setDraft(null);setMessage("");}}>最新版を使う</button>
+      <button className="desk-action" disabled={busy} onClick={()=>{setConflict(false);setMessage("");setDraft(d=>d && {...d,version:meeting.updated_at});}}>編集中の内容で保存</button></div>}
+    {!conflict && draft && message.startsWith("保存できません") && <button className="desk-action" onClick={()=>setMessage("")}>再試行</button>}
+  </section>;
 }
 
 export function MeetingHeader({ meeting }: { meeting: Meeting }) {
@@ -112,6 +114,8 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
   const [heldOn, setHeldOn] = useState(meeting.held_on);
   const [, start] = useTransition();
 
+  const {canEdit}=useTaskUI();
+  if(!canEdit) return <header className="desk-heading"><p>{meeting.held_on}</p><h1>{meeting.title}</h1></header>;
   function commit(patch: { title?: string; held_on?: string }) {
     start(async () => {
       await updateMeeting(meeting.id, patch);

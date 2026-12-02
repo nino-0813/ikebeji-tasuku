@@ -1,55 +1,29 @@
 import Link from "next/link";
-import { getMeetings, getTasks } from "@/lib/data";
-import { formatDate } from "@/lib/format";
+import { NotebookPen } from "lucide-react";
+import { EditOnly } from "@/components/EditOnly";
 import { NewMeetingButton } from "@/components/MeetingParts";
-import { EmptyState } from "@/components/ui";
+import { getMeetings, getTasks, getWorkspaceMembers } from "@/lib/data";
+import { dockToday } from "@/lib/dock-project";
+import { formatDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function MeetingsPage() {
-  const [meetings, tasks] = await Promise.all([getMeetings(), getTasks()]);
-
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold">打ち合わせ</h1>
-          <p className="mt-0.5 text-xs text-ink-mute">
-            開くたびに、前回決めたことがどうなったかを先頭に表示します。
-          </p>
-        </div>
-        <NewMeetingButton />
-      </div>
-
-      {meetings.length === 0 ? (
-        <EmptyState>
-          まだありません。次の打ち合わせを1件作って、その場で決まったことをタスクにしていきましょう。
-        </EmptyState>
-      ) : (
-        <div className="card divide-y divide-line">
-          {meetings.map((m) => {
-            const linked = tasks.filter((t) => t.meeting_id === m.id);
-            const done = linked.filter((t) => t.status === "done").length;
-            return (
-              <Link
-                key={m.id}
-                href={`/meetings/${m.id}`}
-                className="flex items-center gap-3 px-4 py-3 transition hover:bg-stone-50"
-              >
-                <span className="tnum w-16 shrink-0 text-xs text-ink-mute">
-                  {formatDate(m.held_on)}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">{m.title}</span>
-                {linked.length > 0 && (
-                  <span className="tnum shrink-0 text-xs text-ink-mute">
-                    宿題 {done}/{linked.length} 完了
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+  const [meetings,tasks,members] = await Promise.all([getMeetings(),getTasks(),getWorkspaceMembers()]);
+  const today=dockToday();
+  const next=meetings.filter(m=>m.held_on>=today).sort((a,b)=>a.held_on.localeCompare(b.held_on))[0];
+  const recent=meetings.find(m=>m.held_on<today);
+  const review=recent ? tasks.filter(t=>t.meeting_id===recent.id && t.status!=="done") : [];
+  return <>
+    <div className="desk-heading-row"><header className="desk-heading"><NotebookPen/><h1>打ち合わせ</h1><p>会議の予定、議事メモ、決まった作業を一緒に確認します。</p></header>
+      <EditOnly><NewMeetingButton/></EditOnly></div>
+    <div className="meeting-brief"><section><h2>次の打ち合わせ</h2>{next ? <Link href={"/meetings/"+next.id}><time>{formatDate(next.held_on)}</time><strong>{next.title} ↗</strong></Link> : <p>次の予定は未登録です。</p>}</section>
+    <section><h2>前回からの持ち越し <small>{review.length}件</small></h2>{recent && <Link href={"/meetings/"+recent.id}>{recent.title} ↗</Link>}
+      {review.map(t=><p key={t.id}><b>{t.title}</b><small>{members.find(m=>m.id===t.owner_id)?.name} · {formatDate(t.due_date)}期限</small></p>)}
+      {!review.length && <p>前回の未完了作業はありません。</p>}</section></div>
+    <section className="meeting-log"><h2>打ち合わせ一覧</h2>{meetings.map(m=>{
+      const work=tasks.filter(t=>t.meeting_id===m.id);
+      return <Link href={"/meetings/"+m.id} key={m.id}><time>{m.held_on}</time><div><strong>{m.title}</strong><small>{m.notes?.trim().split("\n")[0] || "議事メモ未記入"}</small></div><span>完了 {work.filter(t=>t.status==="done").length} / {work.length}件 ↗</span></Link>;
+    })}{!meetings.length && <p className="team-empty">最初の打ち合わせを登録できます。</p>}</section>
+  </>;
 }

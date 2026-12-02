@@ -318,10 +318,11 @@ begin
       when 'task' then
         if dest is null or not exists(select 1 from tm_workspace_members where workspace_id=dock and member_id=edit->>'owner')
           then raise exception 'project and team owner required'; end if;
-        insert into tm_tasks(title,detail,workspace_id,project_id,owner_id,due_date,category)
+        insert into tm_tasks(title,detail,workspace_id,project_id,owner_id,start_date,due_date,category)
           select caption,concat_ws(E'\n',p.meeting_title,p.quote,
             coalesce(p.proposed->>'source_url','https://withdock-workspace.vercel.app/#meetings/'||p.meeting_key)),
-            dock,dest,edit->>'owner',(edit->>'due')::date,category from tm_projects where id=dest;
+            dock,dest,edit->>'owner',least(current_date,(edit->>'due')::date),
+            (edit->>'due')::date,category from tm_projects where id=dest;
         select dock_customer_id into cust from tm_projects where id=dest;
       when 'improvement' then
         insert into dock_improvements(title,detail,proposal_id) values(caption,p.quote,pid);

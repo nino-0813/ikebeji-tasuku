@@ -44,3 +44,9 @@ next-env.d.ts
 cloudflare-env.d.ts
 
 !.env.local.example
+
+# Local sample data, preview launcher and visual checks
+/.local-preview/
+
+# Local Supabase CLI metadata
+/supabase/.temp/

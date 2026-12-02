@@ -10,11 +10,15 @@ import { Avatar } from "./ui";
 
 
 
-const LINKS = [
+export const LINKS = [
   { href: "/", label: "ホーム", icon: "home" },
   { href: "/today", label: "今日", icon: "today" },
   { href: "/inbox", label: "Inbox", icon: "inbox" },
   { href: "/projects", label: "プロジェクト", icon: "project" },
+  { href: "/stickies", label: "作業付箋", icon: "board" },
+  { href: "/months", label: "月別ビュー", icon: "today" },
+  { href: "/customer-notes", label: "顧客ノート", icon: "meeting" },
+  { href: "/sales", label: "売上台帳", icon: "goal" },
   { href: "/board", label: "ボード", icon: "board" },
   { href: "/meetings", label: "打ち合わせ", icon: "meeting" },
   { href: "/goals", label: "目標", icon: "goal" },
@@ -94,11 +98,13 @@ function Icon({ name }: { name: string }) {
   return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
-function WorkspaceSwitcher({
+export function WorkspaceSwitcher({
   workspaces,
   currentWorkspace,
   members,
+  allowCreate = true,
 }: {
+  allowCreate?: boolean;
   workspaces: Workspace[];
   currentWorkspace: Workspace | null;
   members: Member[];
@@ -188,8 +194,9 @@ function WorkspaceSwitcher({
               </button>
             ))}
 
-            <div className="my-1 border-t border-line" />
-            {adding ? (
+            {error && !adding && <p className="px-3 text-xs text-alert" role="alert">{error}</p>}
+            {allowCreate && <div className="my-1 border-t border-line" />}
+            {allowCreate && (adding ? (
               <form onSubmit={submitWorkspace} className="px-2 py-1.5">
                 <label className="sr-only" htmlFor="new-workspace-name">新しいページ名</label>
                 <div className="flex gap-1.5">
@@ -234,7 +241,7 @@ function WorkspaceSwitcher({
                 <Icon name="plus" />
                 <span>新しいページを追加</span>
               </button>
-            )}
+            ))}
           </div>
         </>
       )}

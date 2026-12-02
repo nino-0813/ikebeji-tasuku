@@ -1,3 +1,4 @@
 {
-  "regions": ["hnd1"]
+  "regions": ["hnd1"],
+  "buildCommand": "node scripts/check-team-release.mjs --vercel-build && npm run build"
 }

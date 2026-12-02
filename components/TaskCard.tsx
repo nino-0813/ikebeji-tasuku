@@ -19,6 +19,8 @@ export function DoneToggle({ task }: { task: Task }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const done = task.status === "done";
+  const { canEdit } = useTaskUI();
+  if (!canEdit) return <span aria-label={task.status === "done" ? "完了" : "未完了"}>{task.status === "done" ? "✓" : "○"}</span>;
   return (
     <button
       title={done ? "未着手に戻す" : "完了にする"}

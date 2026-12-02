@@ -74,6 +74,7 @@ export default async function ProjectPage({
             </Link>
           )}
         </div>
+        <div className="team-project-links"><Link href={"/customer-notes?project="+id}>案件の顧客ノート</Link>{access.view_finance && <Link href={"/sales?project="+id}>案件の売上台帳</Link>}</div>
         <div className="wd-split">
           <section className="wd-panel">
             <header className="wd-title">
@@ -202,6 +203,7 @@ export default async function ProjectPage({
         </div>
       </div>
 
+      <div className="team-project-links"><Link href={"/customer-notes?project="+id}>案件の顧客ノート</Link><Link href={"/sales?project="+id}>案件の売上台帳</Link></div>
       <ProjectDashboard project={project} tasks={mine} />
 
       {goal && (

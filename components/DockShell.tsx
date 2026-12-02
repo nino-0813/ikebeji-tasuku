@@ -5,9 +5,15 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
-const pages = [
+export const dockPages = [
   ["/", "ホーム", "今日の全体像"],
   ["/customers", "顧客理解", "共通する顧客の歴史"],
+  ["/stickies", "作業付箋", "担当者別の作業"],
+  ["/months", "月別ビュー", "月ごとのタスク"],
+  ["/goals", "目標の進捗", "目標と実績"],
+  ["/meetings", "打ち合わせ", "会議と宿題"],
+  ["/customer-notes", "顧客ノート", "要望・決定・次の約束"],
+  ["/sales", "売上台帳", "案件別の月次売上"],
   ["/cash", "目標・入金", "資金の見通し"],
   ["/projects", "プロジェクト", "制作と伴走"],
   ["/inbox", "インボックス", "AI提案の承認"],
@@ -27,7 +33,7 @@ export function DockShell({
   const [error, setError] = useState("");
   const path = usePathname();
   const [menu, setMenu] = useState(false);
-  const page = pages.find(
+  const page = dockPages.find(
     ([url]) => url === path || (url !== "/" && path.startsWith(url + "/")),
   );
   const title =
@@ -62,7 +68,7 @@ export function DockShell({
           </div>
         </details>
         <nav aria-label="ワークスペース">
-          {pages.filter(([url]) => url !== "/cash" || canViewFinance).map(([url, label]) => (
+          {dockPages.filter(([url]) => !["/cash","/sales"].includes(url) || canViewFinance).map(([url, label]) => (
             <Link
               key={url}
               href={url}

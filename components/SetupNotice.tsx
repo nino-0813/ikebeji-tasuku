@@ -8,8 +8,8 @@ export function SetupNotice() {
           に接続情報を書いてから、開発サーバーを立ち上げ直してください。
         </p>
         <pre className="mt-4 overflow-x-auto rounded-lg bg-stone-900 p-4 text-xs leading-relaxed text-stone-100">
-          {`NEXT_PUBLIC_SUPABASE_URL=https://hgsnmzudqvgznvagtapu.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=（Supabase管理画面の service_role キー）`}
+          {`NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=（Supabase管理画面のサーバー用キー）`}
         </pre>
         <p className="mt-4 text-xs text-ink-mute">
           service_role キーは Supabase の

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Target } from "lucide-react";
+import { EditOnly } from "@/components/EditOnly";
 import { getGoalLogs, getGoals, getProjects, getTasks, getWorkspaceMembers } from "@/lib/data";
 import type { Goal, GoalLog, Member, Project, Task } from "@/lib/types";
 import { formatDate, formatValue } from "@/lib/format";
@@ -34,16 +36,12 @@ export default async function GoalsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold">目標</h1>
-          <p className="mt-0.5 text-xs text-ink-mute">
-            長期目標を1つ置いて、その中に短期の区切りを足していきます。月に1回、実績の数字を入れるだけ。
-          </p>
-        </div>
-        <NewGoalButton horizon="long" />
-      </div>
-
+      <div className="desk-heading-row"><header className="desk-heading"><Target/><h1>目標の進捗</h1><p>長期目標を短期の区切りに分けて、実績を記録します。</p></header><EditOnly><NewGoalButton horizon="long"/></EditOnly></div>
+      {goals.length>0 && <div className="planner-index">{[
+        {name:"順調", test:(g:Goal)=>goalStats(g).onTrack && goalStats(g).progress<1},
+        {name:"要フォロー", test:(g:Goal)=>!goalStats(g).onTrack && goalStats(g).progress<1},
+        {name:"達成", test:(g:Goal)=>goalStats(g).progress>=1},
+      ].map(({name,test})=><section key={name}><header><h2>{name}</h2><span>{goals.filter(test).length}件</span></header>{goals.filter(test).map(g=><a key={g.id} href={"#goal-"+g.id}>{g.title}<b>{Math.round(goalStats(g).progress*100)}%</b></a>)}</section>)}</div>}
       {goals.length === 0 ? (
         <EmptyState>
           まだ目標がありません。「12月までに定期購入者を100人」のように、期限と数字がある形で
@@ -114,7 +112,7 @@ function GoalBlock({
   const linkedProjects = projects.filter((p) => p.goal_id === goal.id);
 
   return (
-    <div className="card p-4">
+    <div id={"goal-"+goal.id} className="card p-4 goal-detail">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span
@@ -127,7 +125,7 @@ function GoalBlock({
           <h2 className="text-sm font-bold">{goal.title}</h2>
           <CategoryBadge category={goal.category} />
         </div>
-        <GoalActions goal={goal} />
+        <EditOnly><GoalActions goal={goal} /></EditOnly>
       </div>
 
       <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -163,7 +161,7 @@ function GoalBlock({
             <h3 className="text-xs font-bold text-ink-soft">短期目標（この中の区切り）</h3>
             <span className="tnum text-[11px] text-ink-mute">{milestones.length}件</span>
             <span className="grow" />
-            <NewGoalButton horizon="short" parentGoal={goal} />
+            <EditOnly><NewGoalButton horizon="short" parentGoal={goal} /></EditOnly>
           </div>
           {milestones.length === 0 ? (
             <p className="rounded-lg border border-dashed border-line-strong px-3 py-4 text-center text-xs text-ink-mute">
@@ -182,7 +180,7 @@ function GoalBlock({
       {/* ---- 実績と打ち手 ---- */}
       <div className="mt-4 grid gap-5 border-t border-line pt-4 lg:grid-cols-2">
         <div className="space-y-3">
-          <GoalLogForm goal={goal} />
+          <EditOnly><GoalLogForm goal={goal} /></EditOnly>
           <GoalLogList goal={goal} logs={logs} />
         </div>
 
@@ -191,7 +189,7 @@ function GoalBlock({
             <h3 className="text-xs font-bold text-ink-soft">この目標のためのプロジェクト</h3>
             <span className="tnum text-[11px] text-ink-mute">{linkedProjects.length}件</span>
             <span className="grow" />
-            <NewProjectButton goals={[goal]} defaultGoalId={goal.id} label="＋ プロジェクト" />
+            <EditOnly><NewProjectButton goals={[goal]} defaultGoalId={goal.id} label="＋ プロジェクト" /></EditOnly>
           </div>
           {linkedProjects.length === 0 ? (
             <p className="rounded-lg border border-dashed border-line-strong px-3 py-5 text-center text-xs text-ink-mute">
@@ -233,7 +231,7 @@ function MilestoneBlock({ goal, logs }: { goal: Goal; logs: GoalLog[] }) {
   const pct = Math.round(s.progress * 100);
 
   return (
-    <div className="rounded-lg border border-line bg-stone-50/60 p-3">
+    <div id={"goal-"+goal.id} className="rounded-lg border border-line bg-stone-50/60 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="tnum shrink-0 text-[11px] text-ink-mute">
           〜{formatDate(goal.deadline)}
@@ -242,7 +240,7 @@ function MilestoneBlock({ goal, logs }: { goal: Goal; logs: GoalLog[] }) {
         <span className="tnum text-[11px] text-ink-mute">
           {formatValue(goal.current_value, goal.unit)} / {formatValue(goal.target_value, goal.unit)}
         </span>
-        <GoalActions goal={goal} />
+        <EditOnly><GoalActions goal={goal} /></EditOnly>
       </div>
 
       <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-stone-200/70">
@@ -262,7 +260,7 @@ function MilestoneBlock({ goal, logs }: { goal: Goal; logs: GoalLog[] }) {
       </div>
 
       <div className="mt-3">
-        <GoalLogForm goal={goal} />
+        <EditOnly><GoalLogForm goal={goal} /></EditOnly>
         {logs.length > 0 && (
           <div className="mt-2">
             <GoalLogList goal={goal} logs={logs} />

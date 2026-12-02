@@ -193,7 +193,8 @@ async function insertTask(input: TaskInput, candidateId?: string): Promise<{ err
 export async function updateTask(
   id: string,
   patch: Partial<TaskInput>,
-): Promise<{ error?: string }> {
+  expectedVersion?: string,
+): Promise<{ error?: string; updatedAt?: string }> {
   await checkTaskLinks(patch);
   await requireRecord("tm_tasks", id);
   if (patch.owner_id && (await getActiveWorkspaceId()) === WITH_DOCK_ID) {
@@ -216,10 +217,13 @@ export async function updateTask(
   if (clean.goal_id === "") clean.goal_id = null;
   if (clean.project_id === "") clean.project_id = null;
 
-  const { error } = await db.from("tm_tasks").update(clean).eq("id", id);
+  let update = db.from("tm_tasks").update(clean).eq("workspace_id", await getActiveWorkspaceId()).eq("id", id);
+  if (expectedVersion) update = update.eq("updated_at",expectedVersion);
+  const { data, error } = await update.select("updated_at").maybeSingle();
   if (error) return { error: error.message };
   refresh();
-  return {};
+  if (!data) return {error:"この付箋は他のメンバーが更新しました。入力内容を控えて開き直してください。"};
+  return {updatedAt:data.updated_at};
 }
 
 /**
@@ -491,6 +495,16 @@ export async function updateMeeting(id: string, patch: { title?: string; notes?:
   if (error) return { error: error.message };
   refresh();
   return {};
+}
+
+export async function saveMeetingMemo(id:string, notes:string, version:string) {
+  await requireRecord("tm_meetings",id);
+  const {data,error}=await db.from("tm_meetings").update({notes}).eq("id",id)
+    .eq("workspace_id",await getActiveWorkspaceId()).eq("updated_at",version).select("updated_at").maybeSingle();
+  if(error) return {error:"保存できませんでした。再試行してください。", conflict:false};
+  refresh();
+  if(!data) return {error:"会議が他の端末で更新されました。最新の内容を確認してください。", conflict:true};
+  return {version:String(data.updated_at)};
 }
 
 export async function deleteMeeting(id: string) {

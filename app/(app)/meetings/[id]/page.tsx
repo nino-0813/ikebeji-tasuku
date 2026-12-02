@@ -36,7 +36,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
           ← 打ち合わせ一覧
         </Link>
         <div className="mt-2">
-          <MeetingHeader meeting={meeting} />
+          <MeetingHeader key={meeting.title + meeting.held_on} meeting={meeting} />
         </div>
       </div>
 

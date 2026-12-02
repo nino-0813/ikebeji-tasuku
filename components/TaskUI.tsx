@@ -156,6 +156,7 @@ function TaskDialog({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const taskVersion = useRef(task?.updated_at);
   const [activeTaskId, setActiveTaskId] = useState(task?.id);
   const isNew = !activeTaskId;
 
@@ -246,7 +247,7 @@ function TaskDialog({
     };
     let createdId: string | undefined;
     const res = activeTaskId
-      ? await updateTask(activeTaskId, payload)
+      ? await updateTask(activeTaskId, payload, taskVersion.current)
       : await (defaults?.candidate_id ? promoteMeetingItem(defaults.candidate_id, payload, defaults.related_candidates) : createTask(payload)).then((result) => {
           createdId = result.id;
           return result;
@@ -257,6 +258,7 @@ function TaskDialog({
       setError(res.error);
       return;
     }
+    if ("updatedAt" in res && typeof res.updatedAt === "string") taskVersion.current = res.updatedAt;
     const taskId = activeTaskId ?? createdId;
     if (taskId && isNew) setActiveTaskId(taskId);
     if (taskId && pendingFiles.length > 0) {

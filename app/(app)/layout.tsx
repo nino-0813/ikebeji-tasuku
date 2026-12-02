@@ -1,6 +1,9 @@
 import { dockMemberDisplay } from "@/lib/dock-members";
 import "./dock.css";
-import { DockShell } from "@/components/DockShell";
+import { WorkspaceFrame } from "@/components/WorkspaceFrame";
+import "./journal.css";
+import "./team.css";
+import { TeamRefresh } from "@/components/TeamRefresh";
 import { dockAccess } from "@/lib/dock-access";
 import { WITH_DOCK_ID } from "@/lib/meeting-inbox";
 import { DockGate } from "@/components/DockGate";
@@ -16,7 +19,6 @@ import {
 } from "@/lib/data";
 import { isConfigured } from "@/lib/supabase";
 import { TaskUIProvider } from "@/components/TaskUI";
-import { Nav } from "@/components/Nav";
 import { SetupNotice } from "@/components/SetupNotice";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
@@ -60,21 +62,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       workspaces={workspaces}
       currentWorkspace={currentWorkspace}
     >
-      {personal ? (
-        <DockShell canViewFinance={!!access?.view_finance} workspaces={workspaces.map(({id,name}) => ({id,name}))} user={me ? dockMemberDisplay(me).name : "メンバー"}>{children}</DockShell>
-      ) : (
-        <div className="app-shell">
-          <Nav
-            members={personal ? members : allMembers}
-            me={me}
-            workspaces={workspaces}
-            currentWorkspace={currentWorkspace}
-          />
-          <main id="main-content" className="app-main">
-            <div className="page-content">{children}</div>
-          </main>
-        </div>
-      )}
+      <WorkspaceFrame allMembers={allMembers} dock={personal} finance={!!access?.view_finance}>
+        <TeamRefresh />
+        {children}
+      </WorkspaceFrame>
     </TaskUIProvider>
   );
 }

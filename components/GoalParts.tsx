@@ -194,6 +194,7 @@ export function GoalLogForm({ goal }: { goal: Goal }) {
   const [date, setDate] = useState(todayISO());
   const [pending, start] = useTransition();
 
+  const [error,setError]=useState("");
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div>
@@ -219,7 +220,9 @@ export function GoalLogForm({ goal }: { goal: Goal }) {
         disabled={pending || value === ""}
         onClick={() =>
           start(async () => {
-            await addGoalLog(goal.id, Number(value), date);
+            const res=await addGoalLog(goal.id, Number(value), date);
+            if(res.error){setError(res.error);return;}
+            setError("");
             setValue("");
             router.refresh();
           })
@@ -227,7 +230,7 @@ export function GoalLogForm({ goal }: { goal: Goal }) {
         className="rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white disabled:opacity-40"
       >
         {pending ? "記録中…" : "実績を記録"}
-      </button>
+      </button>{error && <span role="alert">{error}</span>}
     </div>
   );
 }
