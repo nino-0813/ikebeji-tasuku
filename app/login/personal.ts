@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createSupabaseClient, db } from "@/lib/supabase";
-import { invitation, TEAM_COOKIE, teamIdentity } from "@/lib/dock-identity";
+import { claimInvitation, finishInvitation, TEAM_COOKIE, teamIdentity } from "@/lib/dock-identity";
 import { ME_COOKIE, WORKSPACE_COOKIE } from "@/lib/data";
 import { WITH_DOCK_ID } from "@/lib/meeting-inbox";
 import { DEFAULT_WORKSPACE_ID } from "@/lib/data";
@@ -16,14 +16,18 @@ export async function personalLogin(_previous: string | null, form: FormData): P
   const password = String(form.get("password") || "");
   if (!email || !password) return "メールアドレスとパスワードを入力してください。";
   if (code) {
-    const account = invitation(code);
-    if (!account) return "登録リンクを確認してください。";
     if (password.length < 12) return "パスワードは12文字以上で設定してください。";
-    const [member, identity] = account;
+    const account = await claimInvitation(code);
+    if (!account) return "登録リンクを使用できません。登録済みの場合はログインしてください。";
+    const { member, userId, claimId } = account;
     const membership = await db.from("tm_workspace_members").select("member_id")
       .eq("workspace_id", WITH_DOCK_ID).eq("member_id", member).maybeSingle();
-    if (!membership.data) return "このメンバーは登録できません。";
-    const { error } = await db.auth.admin.createUser({ id: identity.id, email, password, email_confirm: true });
+    if (!membership.data) {
+      await finishInvitation(member, claimId, false);
+      return "このメンバーは登録できません。";
+    }
+    const { error } = await db.auth.admin.createUser({ id: userId, email, password, email_confirm: true });
+    await finishInvitation(member, claimId, !error);
     if (error) return "登録できませんでした。登録済みの場合はログインしてください。";
   }
   // signInWithPassword changes the client session. Never use the shared admin client here.

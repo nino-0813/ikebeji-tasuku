@@ -16,6 +16,7 @@ const base = schema.slice(schema.indexOf("create table if not exists tm_workspac
 const teamSchema = base.replace(/^  \('00000000-0000-4000-8000-00000000000[24]',[^\n]+\n/gm, "");
 const operations = sql("migrations/20261124010000_dock_operations.sql").split("select 'WITH DOCK DB ready'")[0];
 const dashboard = sql("migrations/20261127010000_dock_dashboard.sql");
+const invites = sql("migrations/20261202020000_member_invites.sql");
 
 const start = `-- イケベジ・with dock の新規セットアップ
 begin;
@@ -50,4 +51,4 @@ left join public.tm_workspace_members m on m.workspace_id = w.id
 where w.id in ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000005')
 group by w.id, w.name order by w.id;`;
 
-console.log([start, ...[teamSchema, operations, dashboard].map(transactionBody), finish].join("\n\n"));
+console.log([start, ...[teamSchema, operations, dashboard, invites].map(transactionBody), finish].join("\n\n"));
