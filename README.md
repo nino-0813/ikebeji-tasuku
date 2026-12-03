@@ -2,6 +2,8 @@
 
 イケベジと with dock の各ワークスペースで、共通の4人が案件・作業付箋・週間予定・顧客ノート・月別売上を管理するアプリ。
 
+イケベジを英字で表記するときは、すべて小文字の `ikevege` を使う。
+
 Next.js (App Router) + Supabase + Tailwind CSS v4。
 
 ---

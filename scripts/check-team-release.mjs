@@ -14,7 +14,7 @@ for (const table of ["tm_team_entries","tm_tasks","tm_goals","tm_meetings"]) {
   console.log(table, check.error ? `unavailable (${check.error.code || "connection"})` : "ready");
   if (check.error) ready = false;
 }
-for (const [name,id] of [["ikebeji","00000000-0000-4000-8000-000000000001"],["with dock","00000000-0000-4000-8000-000000000005"]]) {
+for (const [name,id] of [["ikevege","00000000-0000-4000-8000-000000000001"],["with dock","00000000-0000-4000-8000-000000000005"]]) {
   const {count,error} = await db.from("tm_workspace_members").select("member_id",{count:"exact",head:true})
     .eq("workspace_id",id).in("member_id",["ninomiya","honma","goda","toru"]);
   console.log(name, error ? "members unavailable" : `${count}/4 team members`);
