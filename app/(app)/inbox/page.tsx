@@ -22,6 +22,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   if (dock && (await searchParams).legacy !== "1")
     return (
       <div className="wd-stack">
+        <h1 className="text-xl font-bold">インボックス</h1>
         <DockInbox
           state={state}
           kind={String((await searchParams).kind || "")}

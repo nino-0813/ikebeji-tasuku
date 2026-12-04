@@ -15,7 +15,7 @@ function safeUrl(value: string | null) {
   }
 }
 
-export function ProjectDashboard({ project, tasks }: { project: Project; tasks: Task[] }) {
+export function ProjectProgress({ tasks, children }: { tasks: Task[]; children?: React.ReactNode }) {
   const total = tasks.length;
   const done = tasks.filter((task) => task.status === "done").length;
   const doing = tasks.filter((task) => task.status === "doing").length;
@@ -24,15 +24,10 @@ export function ProjectDashboard({ project, tasks }: { project: Project; tasks: 
   const dates = tasks.flatMap((task) => [task.start_date, task.due_date]).filter(Boolean).sort();
   const start = dates.at(0);
   const end = dates.at(-1);
-  const unpaid = Math.max(0, project.invoiced_amount - project.paid_amount);
-  const remaining = Math.max(0, project.contract_amount - project.paid_amount);
-  const website = safeUrl(project.client_website);
-
   return (
-    <div className="space-y-5">
       <section aria-labelledby="project-summary-heading">
         <h2 id="project-summary-heading" className="sr-only">プロジェクト概要</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className={children ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-4" : "grid gap-3 sm:grid-cols-3"}>
           <SummaryCard label="進捗率" value={`${progress}%`} hint={`${done} / ${total} タスク完了`} tone="green">
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-100">
               <div className="h-full rounded-full bg-brand" style={{ width: `${progress}%` }} />
@@ -40,9 +35,22 @@ export function ProjectDashboard({ project, tasks }: { project: Project; tasks: 
           </SummaryCard>
           <SummaryCard label="現在の工程" value={doing ? `進行中 ${doing}件` : done === total && total ? "すべて完了" : "着手待ち"} hint={waiting ? `相手待ち ${waiting}件` : "相手待ちはありません"} tone="blue" />
           <SummaryCard label="プロジェクト期間" value={start && end ? `${formatDate(start)}〜` : "未設定"} hint={end ? `完了予定 ${formatDate(end)}` : "タスクに日付を設定してください"} />
-          <SummaryCard label="入金残額" value={yen(remaining)} hint={`入金済み ${yen(project.paid_amount)}`} tone={remaining > 0 ? "amber" : "green"} />
+          {children}
         </div>
       </section>
+  );
+}
+
+export function ProjectDashboard({ project, tasks }: { project: Project; tasks: Task[] }) {
+  const unpaid = Math.max(0, project.invoiced_amount - project.paid_amount);
+  const remaining = Math.max(0, project.contract_amount - project.paid_amount);
+  const website = safeUrl(project.client_website);
+
+  return (
+    <div className="space-y-5">
+      <ProjectProgress tasks={tasks}>
+        <SummaryCard label="入金残額" value={yen(remaining)} hint={`入金済み ${yen(project.paid_amount)}`} tone={remaining > 0 ? "amber" : "green"} />
+      </ProjectProgress>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card p-5" aria-labelledby="client-heading">

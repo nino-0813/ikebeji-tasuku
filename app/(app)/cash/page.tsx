@@ -32,6 +32,7 @@ export default async function CashPage({ searchParams }: PageProps<"/cash">) {
   ] as const;
   return (
     <section className="wd-stack">
+      <h1 className="text-xl font-bold">目標・入金</h1>
       <div className="wd-toolbar">
         <nav className="wd-tabs" aria-label="入金の区分">
           {[

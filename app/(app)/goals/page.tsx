@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Target } from "lucide-react";
 import { EditOnly } from "@/components/EditOnly";
 import { getGoalLogs, getGoals, getProjects, getTasks, getWorkspaceMembers } from "@/lib/data";
 import type { Goal, GoalLog, Member, Project, Task } from "@/lib/types";
@@ -36,12 +35,7 @@ export default async function GoalsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="desk-heading-row"><header className="desk-heading"><Target/><h1>目標の進捗</h1><p>長期目標を短期の区切りに分けて、実績を記録します。</p></header><EditOnly><NewGoalButton horizon="long"/></EditOnly></div>
-      {goals.length>0 && <div className="planner-index">{[
-        {name:"順調", test:(g:Goal)=>goalStats(g).onTrack && goalStats(g).progress<1},
-        {name:"要フォロー", test:(g:Goal)=>!goalStats(g).onTrack && goalStats(g).progress<1},
-        {name:"達成", test:(g:Goal)=>goalStats(g).progress>=1},
-      ].map(({name,test})=><section key={name}><header><h2>{name}</h2><span>{goals.filter(test).length}件</span></header>{goals.filter(test).map(g=><a key={g.id} href={"#goal-"+g.id}>{g.title}<b>{Math.round(goalStats(g).progress*100)}%</b></a>)}</section>)}</div>}
+      <div className="desk-heading-row"><header className="desk-heading"><h1>目標の進捗</h1><p>長期目標を短期の区切りに分けて、実績を記録します。</p></header><EditOnly><NewGoalButton horizon="long"/></EditOnly></div>
       {goals.length === 0 ? (
         <EmptyState>
           まだ目標がありません。「12月までに定期購入者を100人」のように、期限と数字がある形で
@@ -85,6 +79,11 @@ export default async function GoalsPage() {
           )}
         </div>
       )}
+      {goals.length>0 && <div className="planner-index">{[
+        {name:"順調", test:(g:Goal)=>goalStats(g).onTrack && goalStats(g).progress<1},
+        {name:"要フォロー", test:(g:Goal)=>!goalStats(g).onTrack && goalStats(g).progress<1},
+        {name:"達成", test:(g:Goal)=>goalStats(g).progress>=1},
+      ].map(({name,test})=><section key={name}><header><h2>{name}</h2><span>{goals.filter(test).length}件</span></header>{goals.filter(test).map(g=><a key={g.id} href={"#goal-"+g.id}>{g.title}<b>{Math.round(goalStats(g).progress*100)}%</b></a>)}</section>)}</div>}
     </div>
   );
 }

@@ -20,14 +20,14 @@ import { goalStats } from "@/lib/goal";
 import { formatValue } from "@/lib/format";
 import { ProjectSettings } from "@/components/ProjectParts";
 import { ProjectTimeline } from "@/components/ProjectTimeline";
-import { ProjectDashboard } from "@/components/ProjectDashboard";
+import { ProjectDashboard, ProjectProgress } from "@/components/ProjectDashboard";
 import { AddTaskButton } from "@/components/AddTaskButton";
 import { Avatar, CategoryBadge } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProjectPage({
-  params,
+  params, searchParams,
 }: PageProps<"/projects/[id]">) {
   const { id } = await params;
   const [project, tasks, members, goals] = await Promise.all([
@@ -50,7 +50,9 @@ export default async function ProjectPage({
   if (project.workspace_id === WITH_DOCK_ID) {
     const access = await dockAccess();
     if (!access) return <DockGate />;
-    const visibleTasks = [...open, ...done];
+    const requested = (await searchParams).phase;
+    const proposedPhase = requested === "sales" || requested === "production" || requested === "maintenance" ? requested : undefined;
+    const visibleTasks = [...open.sort((a, b) => a.due_date.localeCompare(b.due_date)), ...done.sort((a, b) => (b.done_at ?? "").localeCompare(a.done_at ?? ""))];
     const links = [
       ["website", "本番URL", project.client_website],
       ["preview", "確認用URL", project.dock_preview_url ?? legacyProjectField(project.detail, "プレビュー")],
@@ -58,34 +60,28 @@ export default async function ProjectPage({
     ] as const;
     return (
       <section className="wd-stack">
-        <div className="wd-tabs">
-          <Link href="/projects">← プロジェクト一覧</Link>
-          <span>
-            {project.archived
-              ? "完了"
-              : project.phase === "maintenance"
-                ? "伴走中"
-                : project.phase === "sales" ? "商談中" : "制作中"}
-          </span>
-          <span className="grow" />
-          {project.dock_customer_id && (
-            <Link href={"/customers?id=" + project.dock_customer_id}>
-              顧客の履歴を見る ↗
-            </Link>
-          )}
-        </div>
+        <header>
+          <Link href="/projects" className="text-xs text-ink-mute hover:text-ink">← プロジェクト一覧</Link>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="size-3 rounded-full" style={{ background: project.color }} aria-hidden="true" />
+            <h1 className="text-xl font-bold">{project.title}</h1>
+            <CategoryBadge category={project.category} />
+            <span className="text-xs text-ink-soft">{project.archived ? "完了" : project.phase === "maintenance" ? "伴走中" : project.phase === "sales" ? "商談中" : "制作中"}</span>
+          </div>
+        </header>
+        <ProjectProgress tasks={mine} />
         <div className="team-project-links"><Link href={"/customer-notes?project="+id}>案件の顧客ノート</Link>{access.view_finance && <Link href={"/sales?project="+id}>案件の売上台帳</Link>}</div>
         <div className="wd-split">
           <section className="wd-panel">
             <header className="wd-title">
-              <h2>{project.title}</h2>
-              {!project.archived && access.edit_operations && <details>
+              <h2>案件情報・工程</h2>
+              {!project.archived && access.edit_operations && <details id="project-edit" open={!!proposedPhase}>
                 <summary>案件情報を編集</summary>
                 <form action={saveDockProject} className="mt-2 grid gap-2">
                   <input type="hidden" name="project" value={id} />
                   <label>案件名<input name="title" className="field" defaultValue={project.title} required /></label>
                   <label>契約名義<input name="legal" className="field" defaultValue={project.client_name || ""} /></label>
-                  <label>状態<select name="phase" className="field" defaultValue={project.phase}>
+                  <label>状態<select name="phase" className="field" defaultValue={proposedPhase ?? project.phase}>
                     <option value="sales">商談中</option><option value="production">制作中</option><option value="maintenance">伴走中</option>
                   </select></label>
                   <label>完了予定日<input type="date" name="finish" className="field" defaultValue={project.dock_finish_on || legacyProjectField(project.detail, "完了予定日")} /></label>
@@ -97,6 +93,7 @@ export default async function ProjectPage({
                 </form>
               </details>}
             </header>
+            {project.dock_customer_id && <Link className="mb-3 inline-block text-xs text-brand underline" href={"/customers?id=" + project.dock_customer_id}>顧客の履歴を見る ↗</Link>}
             <DockSteps project={project} members={members} canEdit={access.edit_operations} />
             {project.detail && <details className="wd-note mt-3"><summary>案件メモ</summary><p className="whitespace-pre-wrap">{project.detail}</p></details>}
             <h2 className="wd-title mt-4">
@@ -138,6 +135,10 @@ export default async function ProjectPage({
             )}
           </aside>
         </div>
+        <section className="min-w-0 space-y-3">
+          <h2 className="text-sm font-bold">制作工程</h2>
+          <ProjectTimeline tasks={visibleTasks} members={members} readOnly={project.archived || !access.edit_operations} />
+        </section>
       </section>
     );
   }

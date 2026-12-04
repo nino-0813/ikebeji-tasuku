@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { ArrowLeft, ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, Plus, Wallet } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { CustomerDirectory } from "./CustomerDirectory";
 import { useTaskUI } from "./TaskUI";
 import { saveTeamEntry } from "@/lib/team-entry-actions";
@@ -52,8 +52,7 @@ export function TeamLedger({ sale, workspace, today, month, initialProject, dock
   const options = projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>);
   const historic = [...new Map(rows.filter(r=>r.project_id && !projects.some(p=>p.id===r.project_id)).map(r=>[r.project_id!,r.project_title])).entries()];
   return <section className="team-ledger">
-    <Link href="/" className="team-back"><ArrowLeft size={14}/>ホーム</Link>
-    <header className="team-ledger-head"><div>{sale ? <Wallet/> : <BookOpen/>}<h1>{sale ? "売上台帳" : "顧客ノート"}</h1><p>{sale ? "計上日ごとの売上を案件別に集計します。" : "お客さまの要望、決まったこと、次の約束をチームに残します。"}</p></div>
+    <header className="team-ledger-head"><div className="desk-heading"><h1>{sale ? "売上台帳" : "顧客ノート"}</h1><p>{sale ? "計上日ごとの売上を案件別に集計します。" : "お客さまの要望、決まったこと、次の約束をチームに残します。"}</p></div>
     {editable && !writing && <button className="journal-primary" onClick={()=>newEntry()}><Plus size={15}/>{sale ? "売上を記録" : "ノートを書く"}</button>}</header>
     {dock && <Link className="team-related" href={sale ? "/cash" : "/customers"}>{sale ? "入金予定・実入金を見る" : "顧客情報・対応履歴を見る"} <ArrowUpRight size={14}/></Link>}
     {issue && <p role="alert" className="team-notice">{issue}</p>}

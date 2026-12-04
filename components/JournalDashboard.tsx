@@ -188,7 +188,7 @@ export function JournalDashboard({ tasks, today, dock, milestones = [], initialM
       </section>
   );
   if (initialMonth) return <div className="desk-monthly">
-    <header className="desk-heading"><CalendarRange/><h1>月別ビュー</h1><p>期限の月を選んで、チームの作業を振り返る。</p></header>
+    <header className="desk-heading"><h1>月別ビュー</h1><p>期限の月を選んで、チームの作業を振り返る。</p></header>
     {monthShelf}
     <section className="journal-register monthly-register" aria-label="選択した月のタスク">{taskList}</section>
   </div>;

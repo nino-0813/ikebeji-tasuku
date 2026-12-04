@@ -252,7 +252,7 @@ function Column({
   filterCategory?: Category;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
-  const { openNew } = useTaskUI();
+  const { canEdit, openNew } = useTaskUI();
 
   return (
     <div
@@ -266,7 +266,7 @@ function Column({
         <span className="text-xs font-bold text-ink">{label}</span>
         <span className="tnum text-[11px] text-ink-mute">{tasks.length}</span>
         <span className="grow" />
-        <button
+        {canEdit && <button
           onClick={() =>
             openNew({ status, owner_id: filterOwner, category: filterCategory })
           }
@@ -274,7 +274,7 @@ function Column({
           className="rounded px-1.5 text-sm leading-none text-ink-mute hover:bg-stone-200 hover:text-ink"
         >
           ＋
-        </button>
+        </button>}
       </div>
       <p className="mb-2 px-1 text-[11px] leading-tight text-ink-mute">{hint}</p>
 
@@ -285,7 +285,7 @@ function Column({
           ))}
           {tasks.length === 0 && (
             <p className="rounded-lg border border-dashed border-line-strong py-6 text-center text-[11px] text-ink-mute">
-              ここにドラッグ
+              {canEdit ? "ここにドラッグ" : "タスクはありません"}
             </p>
           )}
         </div>
@@ -295,8 +295,9 @@ function Column({
 }
 
 function SortableCard({ task, members }: { task: Task; members: Member[] }) {
+  const { canEdit } = useTaskUI();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: task.id,
+    id: task.id, disabled: !canEdit,
   });
   return (
     <div

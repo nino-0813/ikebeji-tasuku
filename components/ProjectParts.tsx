@@ -22,7 +22,8 @@ import type { Goal, Member, Project, Task } from "@/lib/types";
 import { CATEGORIES, PROJECT_COLORS, PROJECT_PHASES, type ProjectPhase } from "@/lib/types";
 import { daysUntil, isStalled } from "@/lib/format";
 import { createProject, deleteProject, updateProject } from "@/lib/actions";
-import { dockDeadline } from "@/lib/dock-deadline";
+import { WITH_DOCK_ID } from "@/lib/meeting-inbox";
+import { useTaskUI } from "./TaskUI";
 import { TaskRow } from "./TaskCard";
 import { Avatar, CategoryBadge, EmptyState } from "./ui";
 
@@ -33,8 +34,12 @@ export function byUrgency(a: Task, b: Task) {
   return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
 }
 
-export type ProjectSummary = {
-  project: Project;
+export type ListProject = Pick<Project, "id" | "workspace_id" | "phase" | "archived" | "color" | "title" | "category" | "goal_id"> & {
+  operations?: { customer: string; step: string; nextStep: string; owners: string; deadline?: string; archive: string };
+};
+
+type ProjectSummary = {
+  project: ListProject;
   open: Task[];
   done: Task[];
   owners: Member[];
@@ -42,7 +47,7 @@ export type ProjectSummary = {
   stalled: number;
 };
 
-export function summarize(project: Project, tasks: Task[], members: Member[]): ProjectSummary {
+function summarize(project: ListProject, tasks: Task[], members: Member[]): ProjectSummary {
   const mine = tasks.filter((t) => t.project_id === project.id);
   const open = mine.filter((t) => t.status !== "done").sort(byUrgency);
   const done = mine
@@ -68,13 +73,15 @@ export function ProjectAccordion({
   goals,
   boardMode = false,
 }: {
-  projects: Project[];
+  projects: ListProject[];
   tasks: Task[];
   members: Member[];
   goals: Goal[];
   boardMode?: boolean;
 }) {
   const router = useRouter();
+  const { canEdit, currentWorkspace } = useTaskUI();
+  const dock = currentWorkspace?.id === WITH_DOCK_ID;
   const [phaseOverrides, setPhaseOverrides] = useState<Record<string, ProjectPhase>>({});
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
@@ -103,12 +110,16 @@ export function ProjectAccordion({
 
   function onDragEnd(event: DragEndEvent) {
     setDraggingId(null);
-    if (!event.over) return;
+    if (!canEdit || !event.over) return;
     const projectId = String(event.active.id);
     const phase = String(event.over.id) as ProjectPhase;
     if (!PROJECT_PHASES.some((item) => item.key === phase)) return;
     const project = visibleSummaries.find((summary) => summary.project.id === projectId)?.project;
-    if (!project || project.phase === phase) return;
+    if (!project || project.archived || project.phase === phase) return;
+    if (dock) {
+      router.push(`/projects/${projectId}?phase=${phase}#project-edit`);
+      return;
+    }
     const previous = project.phase;
     setPhaseOverrides((current) => ({ ...current, [projectId]: phase }));
     startMoving(async () => {
@@ -151,11 +162,13 @@ export function ProjectAccordion({
 
   return (
     <div className="space-y-4">
-      <p className="text-[11px] text-ink-mute">カード左上のハンドルをつかんで、別の列へ移動できます。</p>
+      {canEdit && <p className="text-[11px] text-ink-mute">{dock
+        ? "カードを別の列へドラッグすると、案件の状態を確認して保存できます。"
+        : "カード左上のハンドルをつかんで、別の列へ移動できます。"}</p>}
       {moveError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">移動できませんでした：{moveError}</p>}
       <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDraggingId(null)}>
         <div className="overflow-x-auto pb-2" role="region" aria-label="進行区分別のプロジェクト一覧" tabIndex={0}>
-          <div className="grid min-w-[900px] grid-cols-3 gap-4">
+          <div className="grid gap-4 lg:grid-cols-3">
             {PROJECT_PHASES.map((phase) => (
               <ProjectPhaseColumn
                 key={phase.key}
@@ -188,7 +201,7 @@ function ProjectPhaseColumn({ phase, summaries, goals }: { phase: (typeof PROJEC
   const tone = phase.key === "sales" ? "bg-amber-500" : phase.key === "production" ? "bg-blue-600" : "bg-green-600";
   const surface = phase.key === "sales" ? "bg-amber-50/40" : phase.key === "production" ? "bg-blue-50/40" : "bg-green-50/40";
   return (
-    <section ref={setNodeRef} aria-labelledby={`phase-${phase.key}`} className={`min-h-[420px] rounded-xl border p-3 transition ${isOver ? "border-brand bg-brand-soft/60 ring-2 ring-brand/20" : `border-line ${surface}`}`}>
+    <section ref={setNodeRef} aria-labelledby={`phase-${phase.key}`} className={`min-w-0 lg:min-h-[420px] rounded-xl border p-3 transition ${isOver ? "border-brand bg-brand-soft/60 ring-2 ring-brand/20" : `border-line ${surface}`}`}>
       <div className="mb-3 border-b border-line pb-3">
         <div className="flex items-center gap-2">
           <span className={`size-2.5 rounded-full ${tone}`} aria-hidden />
@@ -206,10 +219,12 @@ function ProjectPhaseColumn({ phase, summaries, goals }: { phase: (typeof PROJEC
 }
 
 function DraggableProjectCard({ summary, goals }: { summary: ProjectSummary; goals: Goal[] }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: summary.project.id });
+  const { canEdit } = useTaskUI();
+  const draggable = canEdit && !summary.project.archived;
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: summary.project.id, disabled: !draggable });
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform) }} className={isDragging ? "opacity-30" : ""}>
-      <ProjectCard summary={summary} goals={goals} dragHandle={
+      <ProjectCard summary={summary} goals={goals} dragHandle={draggable &&
         <button type="button" {...listeners} {...attributes} className="flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-base text-ink-mute transition hover:bg-stone-100 hover:text-ink active:cursor-grabbing" aria-label={`${summary.project.title}を別の区分へ移動`} title="ドラッグして移動">⠿</button>
       } />
     </div>
@@ -228,22 +243,8 @@ function ProjectCard({
   const { project, open, done, owners, overdue, stalled } = summary;
   const goal = goals.find((g) => g.id === project.goal_id);
 
-  if (dragHandle) {
-    const next = open[0];
-    const due = next?.due_date ? dockDeadline(next.due_date) : null;
-    return <div className={`flex items-start gap-1 rounded-xl border p-3 ${due?.surface ?? "border-line bg-white"}`}>
-      {dragHandle}
-      <Link href={`/projects/${project.id}`} className="min-w-0 flex-1 space-y-2 rounded p-1 focus-visible:outline-brand">
-        <h3 className="font-bold text-ink">{project.title}</h3>
-        {project.client_name && <p className="text-xs text-ink-soft">顧客　{project.client_name}</p>}
-        {next && <p className="text-sm text-ink">{next.title}</p>}
-        <p className="text-xs text-ink-soft">{due?.label} {next && " · "}完了 {done.length} / {done.length + open.length} タスク</p>
-        {owners.length > 0 && <p className="text-xs text-ink-soft">担当　{owners.map(m=>m.name).join("・")}</p>}
-      </Link>
-    </div>;
-  }
   return (
-    <div className="card flex min-h-24 w-full items-center gap-2 px-2 py-3 text-left transition hover:border-line-strong hover:bg-stone-50 hover:shadow-sm">
+    <div className="card flex min-h-24 min-w-0 w-full items-center gap-2 px-2 py-3 text-left transition hover:border-line-strong hover:bg-stone-50 hover:shadow-sm">
         {dragHandle}
       <Link href={`/projects/${project.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1 py-1 focus-visible:outline-2 focus-visible:outline-brand">
         <span
@@ -274,10 +275,21 @@ function ProjectCard({
               <span className="font-semibold text-brand">いまは手待ちなし</span>
             )}
           </span>
+          {project.operations && (
+            <span className="mt-2 block space-y-1 text-[11px] text-ink-soft">
+              <span className="block">顧客　{project.operations.customer}</span>
+              {project.archived ? <span className="block">{project.operations.archive}</span> : <>
+                <span className="block">現在の工程　{project.operations.step}</span>
+                <span className="block">次の工程　{project.operations.nextStep}</span>
+                <span className="block">担当　{project.operations.owners}</span>
+                {project.operations.deadline && <span className="block font-semibold">{project.operations.deadline}</span>}
+              </>}
+            </span>
+          )}
         </span>
 
         <span className="flex -space-x-1.5">
-          {owners.map((m) => (
+          {!project.operations && owners.map((m) => (
             <span key={m.id} className="rounded-full ring-2 ring-white">
               <Avatar member={m} size={22} />
             </span>
@@ -298,7 +310,7 @@ function OrphanCard({
 }: {
   tasks: Task[];
   members: Member[];
-  projects: Project[];
+  projects: ListProject[];
 }) {
   const [expanded, setExpanded] = useState(false);
 

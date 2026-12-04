@@ -20,15 +20,11 @@
 .team-meter small { text-align: right; }
 .team-wall { margin: 28px 0 16px; scroll-margin-top: 12px; }
 .team-lanes { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 11px; align-items: start; }
-.team-lane { background: var(--lane); padding: 10px; border-radius: 9px; min-width: 0; }
-.team-lane.tint-0 { --lane: #f8f1d7; }
-.team-lane.tint-1 { --lane: #e8f0f4; }
-.team-lane.tint-2 { --lane: #eaf1e8; }
-.team-lane.tint-3 { --lane: #f2eaf2; }
+.team-lane { background: white; border: 1px solid var(--color-line); padding: 12px; border-radius: 8px; min-width: 0; }
 .team-lane header { margin: 1px 2px 8px; }
 .team-lane header i { width: 9px; height: 9px; border-radius: 50%; }
-.team-lane header span { margin-left: auto; }
-.team-note { display: grid; gap: 4px; width: 100%; margin-bottom: 6px; padding: 10px; border: 1px solid #0000000d; border-radius: 5px; background: #fffefa; box-shadow: 0 1px 2px #2727190a; text-align: left; }
+.team-lane header span:last-child { margin-left: auto; }
+.team-note { display: grid; gap: 4px; width: 100%; margin-bottom: 6px; padding: 10px; border: 1px solid var(--color-line); border-radius: 5px; background: white; box-shadow: 0 1px 2px #2727190a; text-align: left; }
 button.team-note:hover, a.team-note:hover { border-color: #a2a399; }
 .team-note strong { font-size: 13px; }
 .team-add, .team-more { min-height: 28px; padding: 3px; text-decoration: underline; text-underline-offset: 3px; }
@@ -38,13 +34,12 @@ button.team-note:hover, a.team-note:hover { border-color: #a2a399; }
 .team-day.is-today > strong { background: #faf3d9; border-radius: 5px; }
 .team-day > div > :is(button,a,span) { display: flex; width: 100%; gap: 8px; padding: 3px 0; align-items: baseline; text-align: left; }
 .team-day b { font-weight: 580; font-size: 10px; background: #eeefea; padding: 1px 4px; border-radius: 3px; flex-shrink: 0; }
-.team-ledger { max-width: 1000px; margin: 0 auto; width: 100%; padding: clamp(15px,3vw,34px); background: #fff; border: 1px solid #e4e3dd; border-radius: 14px; color: #302f2b; }
-.team-ledger-head { justify-content: space-between; gap: 16px; margin: 21px 0 12px; flex-wrap: wrap; }
-.team-ledger-head h1 { font-size: clamp(23px,3vw,31px); font-weight: 700; margin: 5px 0; }
+.team-ledger { width: 100%; min-width: 0; }
+.team-ledger-head { justify-content: space-between; gap: 16px; margin: 0 0 16px; flex-wrap: wrap; }
 .team-ledger-head p, .team-sales-summary small, .team-records footer, .team-form small { font-size: 12px; color: #62635e; }
 .team-related { width: fit-content; text-decoration: underline; }
 .team-form, .team-controls { margin-top: 18px; }
-.team-form { padding: 16px; border-radius: 9px; background: #f7f6f0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.team-form { padding: 16px; border-radius: 9px; background: #fafaf9; border:1px solid var(--color-line); display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .team-form label { display: grid; align-content: start; gap: 4px; font-size: 13px; font-weight: 600; }
 .team-form :is(input,select,textarea), .team-controls :is(input,select) { padding: 7px 9px; border: 1px solid #dcdcd5; border-radius: 5px; background: #fff; min-width: 0; font-size: 13px; color: #34352f; }
 .team-form input, .team-form select { width: 100%; }
@@ -54,7 +49,7 @@ button.team-note:hover, a.team-note:hover { border-color: #a2a399; }
 .team-ledger [role="status"] { color: #376349; font-size: 13px; margin-top: 6px; }
 .team-controls { flex-wrap: wrap; margin-bottom: 16px; }
 .team-month-control a { padding: 6px; }
-.team-sales-summary { padding: 18px; background: #f8f2dd; border-radius: 8px; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 15px; }
+.team-sales-summary { padding: 18px; background: white; border: 1px solid var(--color-line); border-radius: 8px; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 15px; }
 .team-sales-summary strong { font-size: clamp(21px,3vw,30px); font-weight: 670; }
 .team-sales-summary dl > div { justify-content: space-between; border-bottom: 1px solid #dedac9; padding: 4px 0; font-size: 12px; }
 .team-records article { padding: 15px 3px; border-bottom: 1px solid #e8e7e0; }
@@ -66,23 +61,23 @@ button.team-note:hover, a.team-note:hover { border-color: #a2a399; }
 .team-records a:hover, .team-related:hover, .team-section-title a:hover { text-decoration: underline; }
 .team-project-links { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; text-decoration: underline; }
 @media(max-width:850px){ .team-lanes { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media(max-width:530px){ .team-lanes { gap: 6px; } .team-lane { padding: 7px; } .team-note { padding: 7px; } .team-form,.team-sales-summary { grid-template-columns: 1fr; } .team-day { grid-template-columns: 62px 1fr; } .team-project-row { gap: 7px; } .team-ledger { padding: 13px; } }
+@media(max-width:530px){ .team-lanes { grid-template-columns: 1fr; gap: 10px; } .team-lane { padding: 7px; } .team-note { padding: 7px; } .team-form,.team-sales-summary { grid-template-columns: 1fr; } .team-day { grid-template-columns: 62px 1fr; } .team-project-row { gap: 7px; } }
 
 .journal-desk { padding-top: clamp(22px,3vw,42px); }
-.desk-nav,.desk-heading-row,.desk-toolbar,.crm-file>header,.meeting-log>a,.planner-index header,.sales-book td a { display:flex; align-items:center; gap:12px; }
+.desk-nav,.desk-heading-row,.desk-toolbar,.crm-file>header,.planner-index header,.sales-book td a { display:flex; align-items:center; gap:12px; }
 .desk-nav { flex-wrap:wrap; margin-bottom:28px; border-bottom:1px solid #e8e7df; padding-bottom:12px; gap:4px; }
 .desk-nav a { font-size:12px; padding:5px 10px; border-radius:16px; color:#595b54; }
 .desk-nav a[aria-current],.desk-nav a:hover {background:#efeee9;color:#30312c;}
-.desk-heading>svg {width:29px;height:29px;stroke-width:1.6;}
-.desk-heading h1 {margin:9px 0 4px;font-size:clamp(24px,3vw,34px);font-weight:720;letter-spacing:-.035em;}
-.desk-heading p,.meeting-brief p,.crm-next time,.crm-file time {font-size:13px;color:#66665e;}
+.desk-heading h1 { font-size: 1.25rem; line-height: 1.4; font-weight: 700; }
+.desk-heading p { margin-top: 2px; font-size: 12px; color: var(--color-ink-mute); }
+.meeting-brief p,.crm-next time,.crm-file time {font-size:13px;color:#66665e;}
 .desk-heading-row,.desk-toolbar,.crm-file>header,.planner-index header {justify-content:space-between;flex-wrap:wrap;}
-.desk-toolbar {margin:18px 0;background:#faf9f5;border:1px solid #e7e5dd;border-radius:10px;padding:10px;}
+.desk-toolbar {margin:18px 0;background:#fafaf9;border:1px solid var(--color-line);border-radius:8px;padding:10px;}
 .desk-toolbar .team-controls {margin:0;}
 .desk-stickies {align-items:stretch;}
 .desk-stickies .team-lane {min-height:210px;}
-.desk-stickies .team-lane h2,.meeting-log h2,.meeting-brief h2,.crm-desk h2,.planner-index h2,.sales-book h2 {font-weight:680;}
-.desk-stickies .team-note {min-height:100px;align-content:start;position:relative;margin-top:10px;padding:13px;border-radius:3px 3px 8px 3px;box-shadow:1px 3px 5px #27271912;}
+.desk-stickies .team-lane h2,.meeting-brief h2,.crm-desk h2,.planner-index h2,.sales-book h2 {font-weight:680;}
+.desk-stickies .team-note {min-height:100px;align-content:start;position:relative;margin-top:10px;padding:13px;border-radius:8px;}
 .desk-stickies .team-note p {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#66665c;font-size:12px;}
 .desk-stickies em {font-size:10px;color:#8c452d;}
 .desk-monthly .journal-months {margin-top:24px;}
@@ -90,7 +85,7 @@ button.team-note:hover, a.team-note:hover { border-color: #a2a399; }
 .journal-desk .team-ledger {max-width:none;padding:0;border:0;}
 .journal-desk .team-ledger>.team-back {display:none;}
 .crm-desk {display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,3fr);gap:20px;margin-top:15px;}
-.crm-desk aside {background:#f4f4ed;border-radius:10px;padding:12px;align-self:start;}
+.crm-desk aside {background:#fafaf9;border:1px solid var(--color-line);border-radius:8px;padding:12px;align-self:start;}
 .crm-desk aside h2,.crm-next small,.crm-file header small,.meeting-brief h2 {font-size:12px;color:#5b6256;}
 .crm-desk aside button,.planner-index a {display:flex;width:100%;gap:7px;align-items:center;text-align:left;padding:9px 7px;border-radius:5px;font-size:13px;overflow-wrap:anywhere;}
 .crm-desk aside button small,.planner-index a b {margin-left:auto;white-space:nowrap;font-size:11px;}
@@ -98,30 +93,29 @@ button.team-note:hover, a.team-note:hover { border-color: #a2a399; }
 .crm-file {border:1px solid #e4e4db;border-radius:10px;padding:16px;min-width:0;}
 .crm-file h2 {font-size:20px;overflow-wrap:anywhere;}
 .crm-file>.journal-views {margin-top:12px;}
-.crm-next,.meeting-brief section {background:#f5f1dc;padding:14px;border-radius:8px;margin-top:12px;}
+.crm-next,.meeting-brief section {background:white;border:1px solid var(--color-line);padding:14px;border-radius:8px;margin-top:12px;}
 .crm-next p {white-space:pre-wrap;overflow-wrap:anywhere;}
 .desk-action {font-size:12px;padding:6px 10px;border:1px solid #d8d9d1;border-radius:6px;background:white;}
-.sales-book,.meeting-log {margin-top:22px;}
+.sales-book {margin-top:22px;}
 .desk-table-scroll {overflow-x:auto;}
 .sales-book table {width:100%;border-collapse:collapse;font-size:13px;}
 .sales-book th,.sales-book td {text-align:left;padding:10px 7px;border-bottom:1px solid #e7e7de;vertical-align:top;}
 .sales-book th {color:#66685e;font-size:11px;background:#f8f8f3;}
 .sales-book td:last-child,.sales-book th:last-child {text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
 .sales-book td:first-child {white-space:nowrap;}
-.sales-book td a,.meeting-log small,.meeting-brief small {display:block;font-size:11px;color:#67685f;}
+.sales-book td a,.meeting-brief small {display:block;font-size:11px;color:#67685f;}
 .sales-book .negative {color:#984d38;}
 .planner-index,.meeting-brief {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
-.planner-index section {padding:12px;border-radius:9px;background:#e9f0ec;}
-.planner-index section:nth-child(2){background:#f8efd4;}
-.planner-index section:nth-child(3){background:#e9edf5;}
+.planner-index section {padding:12px;border-radius:9px;background:white;border:1px solid var(--color-line);}
+.planner-index section:nth-child(2) h2 {color:#92400e;}
+.planner-index section:nth-child(3) h2 {color:var(--color-brand);}
 .planner-index a {padding:7px 0;border-top:1px solid #0001;}
 .planner-index header,.meeting-brief section>a,.meeting-brief strong {display:flex;gap:7px;align-items:center;}
-.planner-index header span,.meeting-log>a>span {font-size:11px;color:#56594f;}
+.planner-index header span {font-size:11px;color:#56594f;}
 .goal-detail {scroll-margin-top:12px;}
 .meeting-brief {grid-template-columns:1fr 1.4fr;margin-top:12px;}
-.meeting-brief section:nth-child(2){background:#edf1eb;}
+.meeting-brief section:nth-child(2){background:white;}
 .meeting-brief section>*+* {margin-top:8px;}
-.meeting-log>a {padding:12px 2px;border-bottom:1px solid #e7e7df;font-size:13px;}
-.meeting-log>a>div {flex:1;min-width:0;}
-.meeting-log small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 @media(max-width:650px){.crm-desk,.meeting-brief,.planner-index{grid-template-columns:1fr;gap:9px;}.desk-nav{margin-bottom:16px;}.crm-desk aside{max-height:180px;overflow:auto;}.desk-stickies .team-note{padding:8px;}.sales-book table{min-width:520px;}.desk-toolbar .team-controls>*{max-width:100%;}}
+
+@media (min-width:768px) and (max-width:1200px) { .team-lanes { grid-template-columns: repeat(2,minmax(0,1fr)); } }

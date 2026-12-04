@@ -125,7 +125,9 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      <h1 className="sr-only">{meeting.title}</h1>
       <input
+        aria-label="開催日"
         type="date"
         className="field tnum w-40"
         value={heldOn}
@@ -135,6 +137,7 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
         }}
       />
       <input
+        aria-label="打ち合わせ名"
         className="field min-w-56 grow text-base font-bold"
         value={title}
         onChange={(e) => setTitle(e.target.value)}

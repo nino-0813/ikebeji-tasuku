@@ -35,14 +35,15 @@ function offset(date: string, start: string) {
   return Math.round((dateValue(date) - dateValue(start)) / DAY_MS);
 }
 
-export function ProjectTimeline({ tasks, members }: { tasks: Task[]; members: Member[] }) {
-  const { openTask } = useTaskUI();
+export function ProjectTimeline({ tasks, members, readOnly = false }: { tasks: Task[]; members: Member[]; readOnly?: boolean }) {
+  const { openTask, canEdit } = useTaskUI();
+  const editable = canEdit && !readOnly;
   const router = useRouter();
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
 
   async function toggleDone(task: Task) {
-    if (updatingId) return;
+    if (updatingId || !editable) return;
     setUpdatingId(task.id);
     setStatusError(null);
     const result = await setTaskStatus(task.id, task.status === "done" ? "todo" : "done");
@@ -155,7 +156,7 @@ export function ProjectTimeline({ tasks, members }: { tasks: Task[]; members: Me
                 <div className={`sticky left-0 z-10 flex w-80 shrink-0 items-center gap-2 border-r border-line px-3 py-2 transition group-hover:bg-stone-50 ${task.status === "done" ? "bg-stone-50" : "bg-white"}`}>
                   <button
                     type="button"
-                    disabled={updatingId === task.id}
+                    disabled={!editable || updatingId === task.id}
                     onClick={() => void toggleDone(task)}
                     className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-50 ${task.status === "done" ? "border-green-700 bg-green-700 text-white hover:bg-green-800" : "border-stone-300 bg-white text-transparent hover:border-green-600 hover:bg-green-50 hover:text-green-700"}`}
                     aria-label={task.status === "done" ? `${task.title}を未着手に戻す` : `${task.title}を完了にする`}
@@ -164,7 +165,7 @@ export function ProjectTimeline({ tasks, members }: { tasks: Task[]; members: Me
                     {updatingId === task.id ? "…" : "✓"}
                   </button>
                   <Avatar member={owner} size={24} />
-                  <button type="button" onClick={() => openTask(task)} className="min-w-0 flex-1 rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                  <button type="button" disabled={!editable} onClick={() => openTask(task)} className="min-w-0 flex-1 rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                     <span className={`block truncate text-xs font-semibold ${task.status === "done" ? "text-ink-mute line-through" : "text-ink"}`}>
                       {task.title}
                     </span>
@@ -194,6 +195,7 @@ export function ProjectTimeline({ tasks, members }: { tasks: Task[]; members: Me
                   )}
                   <button
                     type="button"
+                    disabled={!editable}
                     onClick={() => openTask(task)}
                     style={barStyle}
                     className={`absolute top-3 z-[2] h-9 min-w-7 overflow-hidden rounded-md px-2 text-left text-[10px] font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:z-10 ${task.status === "done" ? "opacity-70" : ""}`}

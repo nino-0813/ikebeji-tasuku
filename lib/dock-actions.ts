@@ -425,6 +425,7 @@ export async function saveDockProject(f: FormData) {
   });
   if (error) throw new Error("案件情報を保存できませんでした。");
   revalidatePath("/", "layout");
+  redirect("/projects/" + p.id);
 }
 
 export async function saveRecurringEnd(f: FormData) {

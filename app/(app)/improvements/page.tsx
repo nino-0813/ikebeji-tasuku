@@ -41,6 +41,7 @@ export default async function Improvements({
   );
   return (
     <section className="wd-stack">
+      <h1 className="text-xl font-bold">改善提案</h1>
       <nav className="wd-tabs">
         {Object.entries({
           all: "提案一覧",
