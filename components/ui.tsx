@@ -94,7 +94,7 @@ export function SectionTitle({
   hint?: string;
 }) {
   return (
-    <div className="mb-3 flex items-baseline gap-2">
+    <div className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
       <h2 className="text-sm font-bold tracking-wide text-ink">{children}</h2>
       {count !== undefined && <span className="tnum text-xs text-ink-mute">{count}件</span>}
       {hint && <span className="text-xs text-ink-mute">{hint}</span>}

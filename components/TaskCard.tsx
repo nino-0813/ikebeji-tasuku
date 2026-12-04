@@ -105,7 +105,7 @@ export function TaskRow({
   /** 「なぜここに出ているか」の一言。詰まりリストで使う */
   note?: string;
 }) {
-  const { openTask } = useTaskUI();
+  const { openTask, canEdit } = useTaskUI();
   const router = useRouter();
   const [pending, start] = useTransition();
   const owner = members.find((m) => m.id === task.owner_id);
@@ -113,46 +113,50 @@ export function TaskRow({
   return (
     <div
       onClick={() => openTask(task)}
-      className="group flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 transition hover:bg-stone-50"
+      className="group flex flex-col gap-2 rounded-lg px-2 py-2 transition hover:bg-stone-50 lg:flex-row lg:items-center"
     >
-      <DoneToggle task={task} />
-      {showOwner && <Avatar member={owner} size={22} />}
-      <p
-        className={`min-w-0 flex-1 truncate text-[13px] ${
-          task.status === "done" ? "text-ink-mute line-through" : "text-ink"
-        }`}
-      >
-        {task.title}
-        {task.status === "waiting" && task.waiting_on && (
-          <span className="ml-2 text-[11px] text-amber-700">
-            （待ち: {task.waiting_on}）
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <DoneToggle task={task} />
+        {showOwner && <Avatar member={owner} size={22} />}
+        <p
+          className={`min-w-0 flex-1 truncate text-[13px] ${
+            task.status === "done" ? "text-ink-mute line-through" : "text-ink"
+          }`}
+        >
+          {task.title}
+          {task.status === "waiting" && task.waiting_on && (
+            <span className="ml-2 text-[11px] text-amber-700">
+              （待ち: {task.waiting_on}）
+            </span>
+          )}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2.5">
+        {note && (
+          <span className="tnum shrink-0 rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-600">
+            {note}
           </span>
         )}
-      </p>
-      {note && (
-        <span className="tnum shrink-0 rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-600">
-          {note}
-        </span>
-      )}
-      <CategoryBadge category={task.category} />
-      <StatusBadge status={task.status} />
-      <DueChip date={task.due_date} done={task.status === "done"} />
-      {showStalledAction && (
-        <button
-          title="今日から仕切り直す（止まっている表示を消す）"
-          disabled={pending}
-          onClick={(e) => {
-            e.stopPropagation();
-            start(async () => {
-              await nudgeTask(task.id);
-              router.refresh();
-            });
-          }}
-          className="shrink-0 rounded border border-line-strong bg-white px-2 py-0.5 text-[11px] text-ink-soft opacity-0 transition group-hover:opacity-100 hover:bg-stone-50"
-        >
-          仕切り直す
-        </button>
-      )}
+        <CategoryBadge category={task.category} />
+        <StatusBadge status={task.status} />
+        <DueChip date={task.due_date} done={task.status === "done"} />
+        {showStalledAction && canEdit && (
+          <button
+            title="今日から仕切り直す（止まっている表示を消す）"
+            disabled={pending}
+            onClick={(e) => {
+              e.stopPropagation();
+              start(async () => {
+                await nudgeTask(task.id);
+                router.refresh();
+              });
+            }}
+            className="shrink-0 rounded border border-line-strong bg-white px-2 py-0.5 text-[11px] text-ink-soft cursor-pointer transition hover:bg-stone-50 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+          >
+            仕切り直す
+          </button>
+        )}
+      </div>
     </div>
   );
 }

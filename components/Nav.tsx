@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FormEvent, useState, useTransition } from "react";
+import { FormEvent, useRef, useState, useTransition } from "react";
 import type { Member, Workspace } from "@/lib/types";
 import { createWorkspace, setWorkspace, signOut } from "@/lib/actions";
 import { useTaskUI } from "./TaskUI";
 import { Avatar } from "./ui";
+import { Lightbulb, Menu, Settings, Users, Wallet } from "lucide-react";
 
 
 
@@ -29,22 +30,33 @@ export function Nav({
   me,
   workspaces,
   currentWorkspace,
+  links,
+  allowCreateWorkspace,
 }: {
+  links: { href: string; label: string }[];
+  allowCreateWorkspace: boolean;
   members: Member[];
   me: Member | null;
   workspaces: Workspace[];
   currentWorkspace: Workspace | null;
 }) {
   const pathname = usePathname();
-  const { openNew } = useTaskUI();
+  const { openNew, canEdit } = useTaskUI();
+  const [expanded, setExpanded] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
 
   return (
-    <aside className="app-sidebar">
+    <aside className={expanded ? "app-sidebar nav-expanded" : "app-sidebar"} onKeyDown={event => {
+      if (expanded && event.key === "Escape") {
+        setExpanded(false);
+        toggle.current?.focus();
+      }
+    }}>
       <a className="skip-link" href="#main-content">本文へ移動</a>
       <div className="sidebar-inner">
-        <WorkspaceSwitcher workspaces={workspaces} currentWorkspace={currentWorkspace} members={members} />
+        <WorkspaceSwitcher workspaces={workspaces} currentWorkspace={currentWorkspace} members={members} allowCreate={allowCreateWorkspace} />
 
-        <button
+        {canEdit && <button
           onClick={() => openNew()}
           className="new-task-button"
           title="キーボードの n でも開けます"
@@ -52,34 +64,48 @@ export function Nav({
           <Icon name="plus" />
           <span>新しいタスク</span>
           <kbd>N</kbd>
-        </button>
+        </button>}
 
-        <nav className="sidebar-nav" aria-label="メインナビゲーション">
-          {LINKS.map((l) => {
+        <nav id="sidebar-pages" className="sidebar-nav" aria-label="メインナビゲーション">
+          {links.map((l) => {
             const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
             return (
               <Link
                 key={l.href}
                 href={l.href}
+                onClick={() => setExpanded(false)}
                 className={`sidebar-link ${
                   active ? "sidebar-link-active" : ""
                 }`}
                 aria-current={active ? "page" : undefined}
               >
-                <Icon name={l.icon} />
+                <PageIcon href={l.href} />
                 {l.label}
               </Link>
             );
           })}
         </nav>
-        <button className="mobile-quick-add" onClick={() => openNew()} aria-label="新しいタスクを追加">
-          <Icon name="plus" />
+        <button type="button" ref={toggle} className="mobile-nav-menu" aria-controls="sidebar-pages"
+          aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+          <Menu className="nav-icon" aria-hidden="true" />{expanded ? "閉じる" : "メニュー"}
         </button>
+        {canEdit && <button className="mobile-quick-add" onClick={() => openNew()} aria-label="新しいタスクを追加">
+          <Icon name="plus" />
+        </button>}
         <div className="sidebar-spacer" />
         <div className="sidebar-footer"><form action={signOut} className="profile-button"><Avatar member={me} size={20} /><span>{me?.name}</span><button className="ml-auto text-xs underline">ログアウト</button></form></div>
       </div>
     </aside>
   );
+}
+
+const dockIcons = { "/customers": Users, "/cash": Wallet, "/improvements": Lightbulb, "/settings": Settings };
+function PageIcon({ href }: { href: string }) {
+  if (href in dockIcons) {
+    const Glyph = dockIcons[href as keyof typeof dockIcons];
+    return <Glyph className="nav-icon" aria-hidden="true" />;
+  }
+  return <Icon name={LINKS.find(link => link.href === href)?.icon ?? "project"} />;
 }
 
 function Icon({ name }: { name: string }) {

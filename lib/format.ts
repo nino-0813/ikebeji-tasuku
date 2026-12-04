@@ -1,17 +1,13 @@
+import { dockToday } from "./dock-project";
 import { STALL_DAYS } from "./types";
 
-/** その日の 00:00 (ローカル) */
-export function startOfToday(): Date {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
+/** 日本での業務日を、期限と同じ日付の基準で扱う。 */
+export function todayISO(): string {
+  return dockToday();
 }
 
-export function todayISO(): string {
-  const d = startOfToday();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-    d.getDate(),
-  ).padStart(2, "0")}`;
+export function startOfToday(): Date {
+  return new Date(`${todayISO()}T00:00:00`);
 }
 
 export function addDaysISO(days: number): string {
@@ -30,8 +26,7 @@ export function daysUntil(dateISO: string): number {
 
 /** ある時刻から今日までの経過日数 */
 export function daysSince(ts: string): number {
-  const from = new Date(ts);
-  from.setHours(0, 0, 0, 0);
+  const from = new Date(`${dockToday(new Date(ts))}T00:00:00`);
   return Math.round((startOfToday().getTime() - from.getTime()) / 86_400_000);
 }
 

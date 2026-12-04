@@ -19,18 +19,19 @@ export function WorkspaceFrame({ children, allMembers, dock, finance }: {
   const menu = useRef<HTMLDetailsElement>(null);
   const sheets: Record<string,string> = {stickies:"作業付箋",months:"月別ビュー",goals:"目標の進捗",meetings:"打ち合わせ","customer-notes":"顧客ノート",sales:"売上台帳"};
   const section = sheets[path.split("/")[1]];
-  if (path !== "/" && !section) {
-    if (dock) return <DockShell canViewFinance={finance} workspaces={workspaces} user={me?.name ?? "メンバー"}>{children}</DockShell>;
-    return (
-      <div className="app-shell">
-        <Nav members={allMembers} me={me} workspaces={workspaces} currentWorkspace={currentWorkspace} />
-        <main id="main-content" className="app-main"><div className="page-content">{children}</div></main>
-      </div>
-    );
-  }
   const links = dock
     ? dockPages.filter(([href]) => !["/cash","/sales"].includes(href) || finance).map(([href, label]) => ({ href, label }))
     : LINKS;
+  if (!section) {
+    if (dock && path !== "/") return <DockShell canViewFinance={finance} workspaces={workspaces} user={me?.name ?? "メンバー"}>{children}</DockShell>;
+    return (
+      <div className="app-shell">
+        <Nav key={currentWorkspace?.id} members={allMembers} me={me} workspaces={workspaces} currentWorkspace={currentWorkspace}
+          links={dock ? [...links, { href: "/today", label: "今日" }] : links} allowCreateWorkspace={!dock} />
+        <main id="main-content" className="app-main"><div className="page-content" key={currentWorkspace?.id}>{children}</div></main>
+      </div>
+    );
+  }
   const shortcuts = dock ? ["/projects", "/inbox"] : ["/today", "/projects"];
   return (
     <div className="journal-frame">
@@ -38,7 +39,7 @@ export function WorkspaceFrame({ children, allMembers, dock, finance }: {
         <a className="skip-link" href="#main-content">本文へ移動</a>
         <header className="journal-top">
           <WorkspaceSwitcher workspaces={workspaces} currentWorkspace={currentWorkspace} members={allMembers} allowCreate={!dock} />
-          <span className="journal-crumb">/　<Link href="/">ホーム</Link>{section && "　/　" + section}</span>
+          <span className="journal-crumb">/　<Link href="/">ホーム</Link>　/　{section}</span>
           <nav aria-label="ワークスペースのナビゲーション">
             {links.filter(l => shortcuts.includes(l.href)).map(l => <Link className="journal-shortcut" key={l.href} href={l.href}>{l.label}</Link>)}
             <details ref={menu} className="journal-menu" onBlur={e => {
@@ -59,8 +60,8 @@ export function WorkspaceFrame({ children, allMembers, dock, finance }: {
             {dock ? <Link aria-label={`${me?.name || "メンバー"}の設定`} href="/settings"><Avatar member={me} size={26} /></Link> : <Avatar member={me} size={26} />}
           </nav>
         </header>
-        <main id="main-content" className={section ? "journal-body journal-desk" : "journal-body"} key={currentWorkspace?.id}>
-          {section && <nav className="desk-nav" aria-label="業務ページ"><Link href="/">← ホーム</Link>{Object.entries(sheets).filter(([key])=>key!=="sales" || !dock || finance).map(([key,label])=><Link key={key} href={"/"+key} aria-current={section===label ? "page" : undefined}>{label}</Link>)}</nav>}
+        <main id="main-content" className="journal-body journal-desk" key={currentWorkspace?.id}>
+          <nav className="desk-nav" aria-label="業務ページ"><Link href="/">← ホーム</Link>{Object.entries(sheets).filter(([key])=>key!=="sales" || !dock || finance).map(([key,label])=><Link key={key} href={"/"+key} aria-current={section===label ? "page" : undefined}>{label}</Link>)}</nav>
           {children}</main>
       </div>
     </div>

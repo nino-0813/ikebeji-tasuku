@@ -15,8 +15,10 @@ function byUrgency(a: Task, b: Task) {
   return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
 }
 
+type LaneProject = Pick<Project, "id" | "title" | "color">;
+
 type Group = {
-  project: Project | null;
+  project: LaneProject | null;
   tasks: Task[];
   /** 並び順。急ぎのタスクを抱えているプロジェクトを上に出す */
   rank: string;
@@ -33,7 +35,7 @@ export function PersonLanes({
 }: {
   members: Member[];
   tasks: Task[];
-  projects: Project[];
+  projects: LaneProject[];
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
@@ -77,7 +79,7 @@ export function PersonLanes({
   }, [members, tasks, projects]);
 
   return (
-    <div className="grid gap-3 md:grid-cols-3">
+    <div className={members.length === 4 ? "grid gap-3 md:grid-cols-2 xl:grid-cols-4" : "grid gap-3 md:grid-cols-3"}>
       {byMember.map(({ member, groups, total, doing, waiting, overdue, stalled }) => (
         <div key={member.id} className="card flex flex-col p-3">
           <div className="mb-1 flex items-center gap-2">
